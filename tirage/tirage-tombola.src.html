@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirage Tombola APE</title>
+<style id="style-app">
+@font-face{font-family:'Baloo 2';font-weight:600;font-display:block;src:url(data:font/woff2;base64,@POLICE:baloo2-600@) format('woff2')}
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:block;src:url(data:font/woff2;base64,@POLICE:baloo2-800@) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:400;font-display:block;src:url(data:font/woff2;base64,@POLICE:nunito-400@) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url(data:font/woff2;base64,@POLICE:nunito-700@) format('woff2')}
+@font-face{font-family:'Caveat';font-weight:500;font-display:block;src:url(data:font/woff2;base64,@POLICE:caveat-500@) format('woff2')}
+
+/* Scène de projection 16:9 en letterbox + console opérateur en tiroir (ou fenêtre séparée).
+   Thème sombre unique, choisi pour le vidéoprojecteur : nuit bleue, rouge et or de l'affiche. */
+:root{
+  --nuit:#0d1533; --nuit-2:#151f48; --nuit-3:#1f2c62; --trait:#2d3c7a;
+  --rouge:#d41f24; --rouge-clair:#ff5a5f; --or:#f4c445; --ciel:#b1e5f8; --papier:#fbf8f1;
+  --encre:#eef1fb; --doux:#a6b0d8; --ok:#5ccf95; --alerte:#ff9a6b;
+  --f-titre:'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif;
+  --f-texte:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-main:'Caveat','Comic Sans MS',cursive;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--nuit);color:var(--encre);font-family:var(--f-texte);font-size:15px;line-height:1.45;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Boutons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:1px solid var(--trait);background:var(--nuit-3);
+  padding:.55em 1em;border-radius:10px;cursor:pointer;font-weight:700;line-height:1.2;text-align:center}
+.btn:hover{border-color:var(--doux)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-or{background:var(--or);border-color:var(--or);color:#2a1d00}
+.btn-rouge{background:var(--rouge);border-color:var(--rouge);color:#fff}
+.btn-plat{background:transparent}
+.btn-petit{padding:.35em .7em;font-size:.88em;border-radius:8px}
+
+/* ---------- Accueil ---------- */
+#accueil{position:fixed;inset:0;overflow:auto;padding-block:clamp(24px,6vh,64px);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  background:radial-gradient(1200px 600px at 50% -10%,#22337a 0%,transparent 60%),var(--nuit)}
+.acc-in{max-width:880px;margin:0 auto;display:grid;gap:28px}
+.acc-etoiles{color:var(--or);letter-spacing:.35em;font-size:14px}
+.acc-titre{font-family:var(--f-titre);font-weight:800;font-size:clamp(34px,6vw,60px);line-height:1;margin:6px 0 4px;text-wrap:balance}
+.acc-titre em{font-style:normal;color:var(--rouge-clair)}
+.acc-sous{color:var(--doux);margin:0;font-size:17px}
+.acc-choix{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.carte{background:var(--nuit-2);border:1px solid var(--trait);border-radius:16px;padding:20px;display:grid;gap:12px;align-content:start;min-width:0}
+.carte h2{font-family:var(--f-titre);font-weight:800;font-size:22px;margin:0;line-height:1.1}
+.carte p{margin:0;color:var(--doux)}
+.carte code{font-size:.9em;background:var(--nuit);padding:.1em .35em;border-radius:5px;color:var(--encre)}
+.touches{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;margin:0}
+.touches dt{justify-self:start}
+.touches dd{margin:0;color:var(--doux)}
+kbd{font-family:var(--f-texte);font-weight:700;font-size:13px;background:var(--nuit);border:1px solid var(--trait);border-bottom-width:3px;border-radius:7px;padding:.1em .55em;white-space:nowrap}
+.resume{display:grid;gap:10px}
+.resume-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--nuit);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-family:var(--f-titre);font-size:26px;line-height:1.1}
+.stat span{color:var(--doux);font-size:13px}
+.empreinte{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;word-break:break-all;background:var(--nuit);border-radius:10px;padding:10px 12px}
+.avert{color:var(--alerte);margin:0}
+.erreur{color:var(--rouge-clair);font-weight:700;margin:0}
+.case-confirm{display:flex;gap:10px;align-items:flex-start;color:var(--encre)}
+.case-confirm input{margin-top:.25em;width:18px;height:18px;flex:none}
+
+/* ---------- Hôte de la scène ---------- */
+#scene-hote{position:fixed;inset:0;background:#dfe3ee;overflow:hidden}
+#scene-hote.sombre{background:#05091c}
+/* Écran projeté : thème clair par défaut (projection en journée), thème sombre en option. */
+.scene{
+  --s-fond:#ffffff; --s-texte:#0b1438; --s-doux:#3a4570; --s-accent:#c4161c; --s-rouge:#c4161c; --s-etoiles:#c4161c;
+  --s-trait:#c9d0e6; --s-carte:#f1f4fb; --s-carte-bord:#c9d0e6; --s-gagne-fond:#ffffff; --s-gagne-bord:#0b1438;
+  --s-point:#c9d0e6; --s-point-fait:#0b1438; --s-point-cours:#c4161c;
+  --s-chrono-fond:#f1f4fb; --s-fige-fond:#0b1438; --s-fige-texte:#ffffff; --s-fige-lbl:#c9d0e6;
+  --s-mystere:#6b7598; --s-ombre:rgba(11,20,56,.22); --s-note:#0b5f8a; --s-billet:#fff1bf;
+  --s-degrade:linear-gradient(var(--s-rouge),var(--s-rouge)) top/100% calc(var(--u)*.6) no-repeat;
+  position:absolute;overflow:hidden;font-size:calc(var(--u)*1.6);
+  background:var(--s-degrade),var(--s-fond);color:var(--s-texte);display:grid;grid-template-rows:auto 1fr auto}
+.scene.sombre{
+  --s-fond:var(--nuit); --s-texte:var(--encre); --s-doux:var(--doux); --s-accent:var(--or); --s-rouge:var(--rouge-clair); --s-etoiles:var(--or);
+  --s-trait:var(--trait); --s-carte:var(--nuit-2); --s-carte-bord:var(--trait); --s-gagne-fond:var(--nuit-3); --s-gagne-bord:var(--or);
+  --s-point:var(--trait); --s-point-fait:var(--or); --s-point-cours:var(--rouge-clair);
+  --s-chrono-fond:rgba(0,0,0,.25); --s-fige-fond:var(--or); --s-fige-texte:#2a1d00; --s-fige-lbl:#5a4300;
+  --s-mystere:var(--doux); --s-ombre:rgba(0,0,0,.45); --s-note:var(--ciel); --s-billet:var(--papier);
+  --s-degrade:radial-gradient(calc(var(--u)*80) calc(var(--u)*40) at 50% 0%,#24367f 0%,transparent 70%)}
+.sc-haut{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);padding:calc(var(--u)*1.6) calc(var(--u)*2.4) 0}
+.sc-marque{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*1.7);line-height:1.1;color:var(--s-texte)}
+.sc-marque small{display:block;font-family:var(--f-texte);font-weight:700;font-size:calc(var(--u)*1.05);color:var(--s-doux);letter-spacing:.04em}
+.sc-marque .etoiles{color:var(--s-etoiles);letter-spacing:.3em;font-size:calc(var(--u)*.9);display:block}
+.sc-progres{display:flex;gap:calc(var(--u)*.45);flex-wrap:wrap;justify-content:center;max-width:calc(var(--u)*40)}
+.sc-progres i{width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;background:var(--s-point);display:block}
+.sc-progres i.fait{background:var(--s-point-fait)}
+.sc-progres i.cours{background:var(--s-point-cours);box-shadow:0 0 0 calc(var(--u)*.25) rgba(196,22,28,.25)}
+.sc-num{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*2);background:var(--rouge);color:#fff;
+  padding:calc(var(--u)*.3) calc(var(--u)*1.4);border-radius:calc(var(--u)*3);white-space:nowrap;line-height:1.3}
+.sc-num[hidden]{display:none}
+.sc-centre{position:relative;min-height:0;padding:calc(var(--u)*1.4) calc(var(--u)*3.2)}
+.sc-bas{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2);padding:0 calc(var(--u)*2.4) calc(var(--u)*1.6)}
+.sc-consigne{font-family:var(--f-titre);font-weight:700;font-size:calc(var(--u)*1.8);color:var(--s-doux);line-height:1.1}
+.sc-consigne b{color:var(--s-accent);font-weight:800}
+.sc-chrono{display:flex;align-items:baseline;gap:calc(var(--u)*.8);background:var(--s-chrono-fond);border:2px solid var(--s-trait);
+  border-radius:calc(var(--u)*1);padding:calc(var(--u)*.4) calc(var(--u)*1.2);transition:transform .35s,background .35s,border-color .35s}
+.sc-chrono .lbl{font-size:calc(var(--u)*1);color:var(--s-doux);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.sc-chrono .val{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*2.6);line-height:1;font-variant-numeric:tabular-nums;min-width:4.2em;text-align:right}
+.sc-chrono.fige{background:var(--s-fige-fond);border-color:var(--s-fige-fond);color:var(--s-fige-texte);transform:scale(1.25);transform-origin:right bottom}
+.sc-chrono.fige .lbl{color:var(--s-fige-lbl)}
+.sc-chrono[hidden]{display:none}
+.sc-droite{display:flex;align-items:center;gap:calc(var(--u)*.8)}
+.sc-ruban{background:var(--or);color:#2a1d00;font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*1.2);letter-spacing:.18em;
+  padding:calc(var(--u)*.35) calc(var(--u)*1);border-radius:calc(var(--u)*.5);line-height:1.2}
+.sc-ruban[hidden]{display:none}
+.sc-confettis{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+
+/* Intro / fin */
+.v-intro{height:100%;display:grid;place-content:center;text-align:center;gap:calc(var(--u)*1.2)}
+.v-intro .eyebrow{font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--s-accent);font-size:calc(var(--u)*1.3)}
+.v-intro h1{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*8);line-height:.95;margin:0;text-wrap:balance}
+.v-intro h1 em{font-style:normal;color:var(--s-rouge)}
+.v-intro p{margin:0;font-size:calc(var(--u)*1.8);color:var(--s-doux)}
+.v-intro .chiffres{display:flex;gap:calc(var(--u)*3);justify-content:center;margin-top:calc(var(--u)*1.5)}
+.v-intro .chiffres div{font-size:calc(var(--u)*1.3);color:var(--s-doux)}
+.v-intro .chiffres b{display:block;font-family:var(--f-titre);font-size:calc(var(--u)*4);color:var(--s-texte);line-height:1}
+
+/* Attente */
+.v-attente{height:100%;display:grid;align-content:center;gap:calc(var(--u)*1.6)}
+.v-attente .eyebrow{font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--s-accent);font-size:calc(var(--u)*1.3)}
+.v-attente .lot-unique{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*5.2);line-height:1;margin:0;text-wrap:balance;max-width:24ch}
+.v-attente .valeur{font-size:calc(var(--u)*2);color:var(--s-doux)}
+.v-attente .valeur b{color:var(--s-texte)}
+.liste-lots{display:grid;gap:calc(var(--u)*.7);margin:0;padding:0;list-style:none;max-width:calc(var(--u)*80)}
+.liste-lots li{display:grid;grid-template-columns:calc(var(--u)*5) 1fr auto;align-items:baseline;gap:calc(var(--u)*1.2);
+  font-size:calc(var(--u)*2.1);border-bottom:2px solid var(--s-trait);padding-bottom:calc(var(--u)*.5)}
+.liste-lots .qte{font-family:var(--f-titre);font-weight:800;color:var(--s-accent);text-align:right}
+.liste-lots .lib{font-weight:700;line-height:1.15}
+.liste-lots .val{color:var(--s-doux);font-size:.8em;white-space:nowrap}
+
+/* Machine à sous (un lot) */
+.v-unique{height:100%;display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*3.2);align-items:center}
+.v-unique.sans-feuille{grid-template-columns:1fr}
+.cadre-feuille{position:relative;height:calc(var(--u)*35);aspect-ratio:1/1.4142;max-width:100%;border-radius:calc(var(--u)*.6);overflow:hidden;
+  background:var(--papier);border:1px solid var(--s-trait);box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) var(--s-ombre);opacity:0;transition:opacity .5s}
+.cadre-feuille.visible{opacity:1}
+.cadre-feuille img{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 50%;transition:transform 1.8s cubic-bezier(.3,.1,.2,1)}
+.billet{height:calc(var(--u)*24);aspect-ratio:1.45;border-radius:calc(var(--u)*1.2);background:var(--s-billet);border:2px solid var(--s-texte);color:#0b1438;display:grid;align-content:center;justify-items:center;gap:calc(var(--u)*.6);
+  box-shadow:0 calc(var(--u)*.8) calc(var(--u)*2.4) var(--s-ombre);position:relative;opacity:0;transition:opacity .5s;text-align:center;padding:calc(var(--u)*1.5)}
+.billet.visible{opacity:1}
+.billet::before,.billet::after{content:"";position:absolute;top:50%;width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);border-radius:50%;background:var(--s-fond);transform:translateY(-50%)}
+.billet::before{left:calc(var(--u)*-1.3)}.billet::after{right:calc(var(--u)*-1.3)}
+.billet .b-type{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:calc(var(--u)*1.1);color:var(--rouge)}
+.billet .b-nom{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*4.2);line-height:1}
+.billet .b-det{font-size:calc(var(--u)*1.2);color:#3a4570;font-weight:700}
+.res-texte{display:grid;gap:calc(var(--u)*1);align-content:center;min-width:0}
+.res-texte .eyebrow{font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--s-accent);font-size:calc(var(--u)*1.3)}
+.res-texte .lot{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*3);line-height:1.05;margin:0;text-wrap:balance}
+.slot{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 calc(var(--u)*1.6);font-family:var(--f-titre);font-weight:800;line-height:1}
+.slot .s-f{font-size:calc(var(--u)*7.5);font-variant-numeric:tabular-nums}
+.slot .s-c{font-size:calc(var(--u)*4.4);color:var(--s-accent);font-variant-numeric:tabular-nums}
+.mystere{animation:mystere 1.1s ease-in-out infinite;color:var(--s-mystere)}
+@keyframes mystere{0%,100%{opacity:.45}50%{opacity:1}}
+.chiffre{display:inline-block}
+.res-texte .note{font-size:calc(var(--u)*1.7);color:var(--s-doux);margin:0}
+.res-texte .note b{color:var(--s-note)}
+.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* Grille (plusieurs lots) */
+.v-grille{height:100%;display:grid;gap:calc(var(--u)*1);align-content:center}
+.v-grille .eyebrow{font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--s-accent);font-size:calc(var(--u)*1.2)}
+.grille-cartes{display:grid;gap:calc(var(--u)*1);grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:var(--haut)}
+.gc{background:var(--s-carte);border:2px solid var(--s-carte-bord);border-radius:calc(var(--u)*.8);display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*.8);
+  align-items:center;padding:calc(var(--u)*.6);min-width:0;min-height:0;overflow:hidden}
+.gc .vign{position:relative;border:1px solid var(--s-trait);height:100%;width:calc((var(--haut) - var(--u) * 1.2) * var(--ratio-vign));border-radius:calc(var(--u)*.4);background:var(--papier);overflow:hidden;display:grid;place-items:center;min-height:0}
+.gc .vign img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.gc .vign.web{background:var(--papier);color:var(--rouge);font-weight:800;font-size:calc(var(--u)*.85);letter-spacing:.1em;text-transform:uppercase;text-align:center;line-height:1.2;padding:calc(var(--u)*.3)}
+.gc .txt{min-width:0;display:grid;gap:calc(var(--u)*.2)}
+.gc .g-lot{font-size:calc(var(--u)*.95);font-weight:700;color:var(--s-doux);line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gc .g-qui{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*1.75);line-height:1.05;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gc .g-qui small{display:block;font-size:.62em;color:var(--s-accent);font-weight:800}
+.gc.attend .g-qui{color:var(--s-mystere)}
+.gc.gagne{border-color:var(--s-gagne-bord);background:var(--s-gagne-fond)}
+
+/* Fin */
+.v-fin{height:100%;display:grid;place-content:center;text-align:center;gap:calc(var(--u)*1.2)}
+.v-fin h1{font-family:var(--f-titre);font-weight:800;font-size:calc(var(--u)*7);margin:0;line-height:1}
+.v-fin p{margin:0;font-size:calc(var(--u)*1.9);color:var(--s-doux)}
+
+/* ---------- Console ---------- */
+#console{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--nuit-2);border-left:1px solid var(--trait);
+  display:grid;grid-template-rows:auto 1fr;z-index:20;box-shadow:-20px 0 40px rgba(0,0,0,.35)}
+#console.large{width:100%;border-left:0;box-shadow:none}
+.co-haut{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px 16px;border-bottom:1px solid var(--trait);flex-wrap:wrap}
+.co-haut h2{font-family:var(--f-titre);font-weight:800;font-size:20px;margin:0;flex:1;min-width:0;line-height:1.1}
+.badge{font-weight:800;font-size:12px;letter-spacing:.12em;padding:.25em .6em;border-radius:6px;text-transform:uppercase}
+.badge.demo,.badge.repetition{background:var(--or);color:#2a1d00}
+.badge.officiel{background:var(--rouge);color:#fff}
+.co-corps{overflow:auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 24px 16px;display:grid;gap:16px;align-content:start}
+#console.large .co-corps{grid-template-columns:minmax(0,380px) minmax(0,1fr);align-items:start}
+#console.large .b-gagnants{grid-column:2;grid-row:1 / span 2}
+.co-bloc{display:grid;gap:10px;min-width:0}
+.co-bloc h3{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--doux)}
+.co-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.co-actions .large{grid-column:1/-1}
+.co-etat{background:var(--nuit);border-radius:12px;padding:12px;display:grid;gap:4px}
+.co-etat b{font-family:var(--f-titre);font-size:20px;line-height:1.1}
+.co-etat span{color:var(--doux);font-size:13px}
+.liste-tirages{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.liste-tirages li button{width:100%;display:grid;grid-template-columns:2.6em 1fr auto;gap:8px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;
+  border-radius:8px;padding:6px 8px;cursor:pointer}
+.liste-tirages li button:hover{border-color:var(--trait)}
+.liste-tirages .t-n{font-family:var(--f-titre);font-weight:800;font-size:18px;color:var(--doux)}
+.liste-tirages .t-l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.liste-tirages .t-s{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--doux)}
+.liste-tirages li.fait .t-s{color:var(--ok)}
+.liste-tirages li.fait .t-n{color:var(--ok)}
+.liste-tirages li.cours button{background:var(--nuit-3);border-color:var(--or)}
+.liste-tirages li.cours .t-n,.liste-tirages li.cours .t-s{color:var(--or)}
+.liste-tirages li.choisi button{outline:2px solid var(--doux)}
+.gagnants{display:grid;gap:8px}
+.gg{display:grid;grid-template-columns:72px 1fr;gap:10px;background:var(--nuit);border-radius:10px;padding:8px;align-items:center;min-width:0}
+.gg img{width:72px;height:72px;object-fit:contain;border-radius:6px;background:var(--papier);display:block}
+.gg .web{width:72px;height:72px;border-radius:6px;background:var(--papier);color:var(--rouge);display:grid;place-items:center;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:center}
+.gg .gg-t{min-width:0;display:grid;gap:2px}
+.gg .gg-lot{font-size:13px;color:var(--doux);line-height:1.2}
+.gg .gg-qui{font-weight:800}
+.gg .gg-det{font-size:13px;color:var(--encre);overflow-wrap:anywhere}
+.gg .gg-t .btn{justify-self:start;margin-top:2px}
+.co-info{font-size:13px;color:var(--doux);margin:0}
+.co-ligne{display:flex;gap:8px;flex-wrap:wrap}
+.co-msg{font-size:13px;margin:0;color:var(--ok)}
+.co-msg.ko{color:var(--rouge-clair)}
+.confirm-zone{background:var(--nuit);border:1px solid var(--rouge);border-radius:10px;padding:10px;display:grid;gap:8px}
+.reglage{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:13px}
+.reglage input[type=range]{width:100%}
+.apercu-grille{position:relative;width:100%;max-width:300px;aspect-ratio:1/1.4142;background:var(--papier);border-radius:6px;overflow:hidden}
+.apercu-grille img{width:100%;height:100%;display:block}
+.apercu-grille svg{position:absolute;inset:0;width:100%;height:100%}
+
+#bouton-console{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:15;opacity:.3}
+#bouton-console:hover,#bouton-console:focus-visible{opacity:1}
+
+/* Fenêtre d'aperçu feuille (opérateur) */
+#visionneuse{position:fixed;inset:0;background:rgba(5,9,28,.88);z-index:40;display:grid;place-items:center;padding:16px}
+#visionneuse .vz{position:relative;max-height:92vh;max-width:min(92vw,900px);overflow:auto;border-radius:10px;background:var(--papier)}
+#visionneuse img{display:block;width:100%;height:auto}
+#visionneuse .btn{position:fixed;top:16px;right:max(16px,env(safe-area-inset-right,0px))}
+
+@media (max-width:760px){
+  #console.large .co-corps{grid-template-columns:minmax(0,1fr)}
+  #console.large .b-gagnants{grid-column:auto;grid-row:auto}
+}
+@media (prefers-reduced-motion:reduce){
+  .cadre-feuille img,.sc-chrono,.cadre-feuille,.billet{transition:none}
+  .pop,.mystere{animation:none}
+}
+</style>
+</head>
+<body>
+
+
+<section id="accueil" aria-labelledby="titre-accueil">
+  <div class="acc-in">
+    <header>
+      <div class="acc-etoiles" aria-hidden="true">★★★★★★★★</div>
+      <h1 class="acc-titre" id="titre-accueil">Le grand tirage de la <em>tombola</em></h1>
+      <p class="acc-sous">APE Alphonse Dillenseger · tirage du mardi 8 décembre 2026 à l'école</p>
+    </header>
+
+    <div class="acc-choix">
+      <div class="carte">
+        <h2>Démonstration</h2>
+        <p>Liste fictive d'environ 230 feuilles et 30 commandes en ligne, avec de fausses feuilles remplies à la main. Les vrais lots sont utilisés. Rien n'est enregistré.</p>
+        <button class="btn btn-or" id="b-demo" type="button">Lancer la démo</button>
+      </div>
+      <div class="carte" id="carte-dossier">
+        <h2>Vrai tirage</h2>
+        <p>Choisissez le dossier qui contient <code>liste.json</code> (exporté de la Google Sheet) et le sous-dossier <code>feuilles/</code> avec les scans.</p>
+        <label class="btn" for="i-dossier">Choisir le dossier du tirage</label>
+        <input id="i-dossier" type="file" webkitdirectory directory multiple hidden>
+      </div>
+    </div>
+
+    <div class="carte" id="resume-dossier" hidden></div>
+
+    <div class="carte">
+      <h2>Commandes</h2>
+      <dl class="touches">
+        <dt><kbd>Espace</kbd></dt><dd>Le bouton de l'élève : lancer le chrono, puis l'arrêter. Les deux instants, à la milliseconde, sont affichés et servent au calcul des gagnants. En démo, un clic sur l'écran fait la même chose.</dd>
+        <dt><kbd>→</kbd></dt><dd>Tirage suivant (opérateur)</dd>
+        <dt><kbd>Échap</kbd></dt><dd>Annuler un chrono lancé par erreur (rien n'est tiré)</dd>
+        <dt><kbd>C</kbd></dt><dd>Afficher ou masquer la console de l'opérateur</dd>
+        <dt><kbd>F</kbd></dt><dd>Plein écran</dd>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<div id="scene-hote" hidden></div>
+<button id="bouton-console" class="btn btn-petit" type="button" hidden>Console (C)</button>
+<aside id="console" hidden aria-label="Console de l'opérateur"></aside>
+<div id="visionneuse" hidden></div>
+
+<script>
+'use strict';
+const BUILD = '@BUILD@';            // 'local' : fichier à ouvrir sur le portable ; 'artifact' : démo publiée
+const FOND_FEUILLE = 'data:image/jpeg;base64,@IMAGE:feuille-vierge.jpg@';
+const VITESSE = /[?&]rapide\b/.test(location.search) ? 0.04 : 1;
+const MOUV_REDUIT = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = ms => ms * VITESSE * (MOUV_REDUIT ? 0.35 : 1);
+
+/* ===================== Lots (onglet « Lots à gagner ») ===================== */
+const LOTS_DEMO = [
+  { nombre: 1, libelle: "Nuit sur pilotis au Double Tree de l'ilôt Maitre", valeur: 42000, bloc: '1' },
+  { nombre: 1, libelle: "Bon d'achat Hyper U Païta", valeur: 30000, bloc: '2' },
+  { nombre: 1, libelle: "Nuit côté jardin au Double Tree de l'ilôt Maitre", valeur: 24900, bloc: '3' },
+  { nombre: 1, libelle: "Bon d'achat Joué Club", valeur: 15000, bloc: '4' },
+  { nombre: 5, libelle: 'Pass NC', valeur: 9950, bloc: '5-6-7-8-9' },
+  { nombre: 1, libelle: 'Nuitée aux cabanes de Dumbéa avec petit déjeuner', valeur: 7950, bloc: '10' },
+  { nombre: 1, libelle: 'Nuitée aux cabanes de Dumbéa', valeur: 5000, bloc: '11' },
+  { nombre: 9, libelle: "Bon d'achat Joué Club", valeur: 5000, bloc: '12' },
+  { nombre: 6, libelle: "Carnet d'entrée + toboggan à la piscine de Koutio", valeur: 4000, bloc: '13' },
+  { nombre: 3, libelle: 'Bon Préssothérapie', valeur: 3000, bloc: '14' },
+  { nombre: 2, libelle: 'Bon au Titi Parc', valeur: 2900, bloc: '14' },
+  { nombre: 4, libelle: 'Bon Music Station', valeur: 2000, bloc: '14' },
+  { nombre: 5, libelle: 'Bon Cheval Distribution', valeur: 2000, bloc: '15' },
+  { nombre: 1, libelle: 'Bon Boucherie du PK7', valeur: 2000, bloc: '15' },
+  { nombre: 4, libelle: 'Bon repas enfant aux 3 Brasseurs', valeur: 1600, bloc: '15' },
+  { nombre: 6, libelle: 'Entrée aquarium des lagons', valeur: 800, bloc: '16' },
+  { nombre: 10, libelle: 'Entrée + toboggan à la piscine de Koutio', valeur: 450, bloc: '16' },
+];
+
+/** Regroupe les lots par tirage. « 5-6-7-8-9 » = une unité par tirage listé.
+ *  Dans un tirage, le 1er gagnant reçoit le lot de plus grande valeur. Ordre de passage : du plus grand n° au n° 1. */
+function construireTirages(lignes) {
+  const parBloc = new Map();
+  const ajouter = (b, lot) => { if (!parBloc.has(b)) parBloc.set(b, []); parBloc.get(b).push(lot); };
+  lignes.forEach((l, rang) => {
+    const nombre = Number(l.nombre), valeur = Number(l.valeur) || 0;
+    const blocs = String(l.bloc).split(/[^0-9]+/).filter(Boolean).map(Number);
+    if (!blocs.length || !(nombre > 0)) throw new Error(`Lot « ${l.libelle} » : nombre ou n° de tirage invalide`);
+    if (blocs.length === 1) {
+      for (let i = 0; i < nombre; i++) ajouter(blocs[0], { libelle: l.libelle, valeur, rang });
+    } else if (blocs.length === nombre) {
+      blocs.forEach(b => ajouter(b, { libelle: l.libelle, valeur, rang }));
+    } else {
+      throw new Error(`Lot « ${l.libelle} » : ${nombre} unités pour ${blocs.length} tirages (${l.bloc})`);
+    }
+  });
+  return [...parBloc.entries()].sort((a, b) => b[0] - a[0])
+    .map(([bloc, lots]) => ({ bloc, lots: lots.sort((x, y) => y.valeur - x.valeur || x.rang - y.rang) }));
+}
+
+/* ===================== SHA-256 (identique à Utilities.computeDigest d'Apps Script) ===================== */
+const sha256 = (() => {
+  const premiers = []; for (let n = 2; premiers.length < 64; n++) if (premiers.every(p => n % p)) premiers.push(n);
+  const frac = x => Math.floor((x - Math.floor(x)) * 4294967296) >>> 0;
+  const K = premiers.map(p => frac(Math.cbrt(p)));
+  const H0 = premiers.slice(0, 8).map(p => frac(Math.sqrt(p)));
+  const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+  const enc = new TextEncoder();
+  return texte => {
+    const octets = enc.encode(texte), l = octets.length;
+    const taille = Math.ceil((l + 9) / 64) * 64;
+    const buf = new Uint8Array(taille); buf.set(octets); buf[l] = 0x80;
+    const dv = new DataView(buf.buffer);
+    dv.setUint32(taille - 4, (l * 8) >>> 0); dv.setUint32(taille - 8, Math.floor(l / 536870912));
+    const h = H0.slice(), w = new Uint32Array(64);
+    for (let o = 0; o < taille; o += 64) {
+      for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+        const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, hh] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        hh = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, hh].forEach((v, i) => { h[i] = (h[i] + v) | 0; });
+    }
+    return h.map(v => (v >>> 0).toString(16).padStart(8, '0')).join('');
+  };
+})();
+
+/* ===================== Liste des participations ===================== */
+/** papier : [[feuille, case], ...] ; web : [{uid, prenom, nom, tel, date, billets}] — une ligne HelloAsso = un lot de billets (5 par défaut).
+ *  Ordre canonique et empreinte : mêmes règles que le script Google Sheet. */
+function construireListe(papier, web) {
+  const P = papier.map(([f, c]) => ({ type: 'papier', feuille: Number(f), kase: Number(c) }))
+    .sort((a, b) => a.feuille - b.feuille || a.kase - b.kase);
+  const W = [];
+  web.slice().sort((a, b) => Number(a.uid) - Number(b.uid)).forEach(cmd => {
+    const nb = Number(cmd.billets) || 5;
+    for (let n = 1; n <= nb; n++) W.push({ type: 'web', uid: Number(cmd.uid), n, cmd });
+  });
+  const tous = P.concat(W);
+  tous.forEach(p => { p.id = p.type === 'papier' ? `P|${p.feuille}|${p.kase}` : `W|${p.uid}|${p.n}`; });
+  const vus = new Set();
+  tous.forEach(p => { if (vus.has(p.id)) throw new Error(`Participation en double : ${p.id}`); vus.add(p.id); });
+  return { participations: tous, empreinte: sha256(tous.map(p => p.id).join('\n')),
+    nbPapier: P.length, nbWeb: W.length, feuilles: [...new Set(P.map(p => p.feuille))] };
+}
+
+/* ===================== Moteur de tirage ===================== */
+/** Tirage sans remise sur toute la séance (mélange de Fisher-Yates partiel).
+ *
+ *  Source d'aléa : les instants, à la milliseconde, où les élèves appuient sur le bouton. Tous sont publics (affichés à
+ *  l'écran et inscrits au journal) et enchaînés :
+ *      clé 0 = SHA-256(empreinte de la liste | « ouverture » | instant d'ouverture)
+ *      clé k = SHA-256(clé k-1 | n° du tirage | instant de départ | instant d'arrêt)
+ *  Chaque tirage dépend ainsi de tous les appuis précédents : le nombre de résultats possibles dépasse de très loin le
+ *  nombre de participations, et personne ne peut calculer un résultat à l'avance.
+ *  Nombres aléatoires : SHA-256(clé k | compteur), 48 bits, avec rejet des valeurs hautes : chaque participation
+ *  restante a exactement la même probabilité d'être tirée (pas de biais de modulo). */
+class Moteur {
+  constructor(liste) { this.pool = liste.participations.slice(); this.k = 0; this.empreinte = liste.empreinte; this.cle = null; }
+  ouvrir(ouverture) { this.cle = sha256(`${this.empreinte}|ouverture|${ouverture}`); return this.cle; }
+  tirer(bloc, depart, arret, n) {
+    if (!this.cle) throw new Error('Le tirage n\'est pas ouvert');
+    if (n > this.pool.length - this.k) throw new Error('Plus assez de participations à tirer');
+    this.cle = sha256(`${this.cle}|${bloc}|${depart}|${arret}`);
+    let compteur = 0; const res = [];
+    for (let i = 0; i < n; i++) {
+      const m = this.pool.length - this.k;
+      const limite = 2 ** 48 - (2 ** 48 % m); // plus grand multiple de m ≤ 2^48 (arithmétique exacte)
+      let x;
+      do { x = parseInt(sha256(`${this.cle}|${compteur++}`).slice(0, 12), 16); } while (x >= limite);
+      const j = this.k + (x % m);
+      [this.pool[this.k], this.pool[j]] = [this.pool[j], this.pool[this.k]];
+      res.push(this.pool[this.k]); this.k++;
+    }
+    return res;
+  }
+}
+/** Rejoue un journal complet depuis la liste figée. Renvoie les gagnants de chaque tirage ; lève une erreur au premier écart. */
+function rejouerJournal(liste, tirages, etat) {
+  const m = new Moteur(liste), parBloc = new Map();
+  if (!etat.ouverture) { if (etat.journal && etat.journal.length) throw new Error('journal sans instant d\'ouverture'); return { moteur: m, parBloc }; }
+  m.ouvrir(etat.ouverture);
+  (etat.journal || []).forEach((ent, i) => {
+    const t = tirages[i];
+    if (!t || t.bloc !== Number(ent.tirage)) throw new Error(`le tirage n° ${ent.tirage} n'est pas à sa place (attendu : n° ${t ? t.bloc : 'aucun'})`);
+    if (!ent.depart || !ent.arret) throw new Error(`instants manquants au tirage n° ${ent.tirage}`);
+    const ps = m.tirer(t.bloc, ent.depart, ent.arret, t.lots.length);
+    if (ent.gagnants && (ent.gagnants.length !== ps.length || ps.some((p, k) => p.id !== ent.gagnants[k].participation))) throw new Error(`gagnants différents au tirage n° ${ent.tirage}`);
+    parBloc.set(t.bloc, ps.map((p, k) => ({ p, lot: t.lots[k] })));
+  });
+  return { moteur: m, parBloc };
+}
+
+/* ===================== Géométrie de la feuille ===================== */
+// Position du quadrillage des 12 cases, en fractions de la page.
+const GRILLE_BAT = { x0: 0.0472, y0: 0.4289, x1: 0.9513, y1: 0.9677 };   // bon à tirer (feuilles de démonstration)
+const GRILLE_SCANS = { x0: 0.0483, y0: 0.4220, x1: 0.9440, y1: 0.9601 }; // médiane mesurée sur les feuilles scannées au copieur
+const COLS = 4, RANGS = 3, HAUT_SANS_TEL = 0.63; // on ne montre jamais au public le bas de la case (ligne Tél.)
+const CLE_GRILLE = 'tombola-ape-grille-v2';
+
+function rectCase(g, W, H, kase) {
+  const i = kase - 1, r = Math.floor(i / COLS), c = i % COLS;
+  const cw = (g.x1 - g.x0) * W / COLS, ch = (g.y1 - g.y0) * H / RANGS;
+  return { x: g.x0 * W + c * cw, y: g.y0 * H + r * ch, w: cw, h: ch };
+}
+
+/** Repère le quadrillage sur une feuille scannée : 5 traits verticaux et 4 traits horizontaux, longs et régulièrement
+ *  espacés. Renvoie null au moindre doute (on garde alors la grille réglée par défaut). */
+function detecterGrille(img, attendu) {
+  try {
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    const c = toile(W, H), ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, W, H).data, sombre = new Uint8Array(W * H);
+    for (let i = 0, p = 0; p < sombre.length; i += 4, p++) sombre[p] = (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) < 175 ? 1 : 0;
+    const tol = Math.max(2, Math.round(W / 300)); // un trait légèrement incliné s'étale sur quelques lignes
+    // Part de la longueur couverte par de l'encre à ±tol près : proche de 1 pour un trait continu, faible pour des
+    // pointillés ou de l'écriture. Le centre du trait est la ligne la plus encrée du groupe.
+    const traits = (n, encre, de, a, longueur) => {
+      const brut = new Float32Array(n), couv = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        let direct = 0, union = 0;
+        for (let j = de; j < a; j++) {
+          if (encre(i, j)) { direct++; union++; continue; }
+          for (let k = 1; k <= tol; k++) if ((i - k >= 0 && encre(i - k, j)) || (i + k < n && encre(i + k, j))) { union++; break; }
+        }
+        brut[i] = direct; couv[i] = union / longueur;
+      }
+      const groupes = [];
+      for (let i = 0; i < n; i++) if (couv[i] > 0.9) { const g = groupes[groupes.length - 1]; if (g && i - g[g.length - 1] <= 2) g.push(i); else groupes.push([i]); }
+      return groupes.map(g => { let sw = 0, sx = 0; for (const i of g) { sw += brut[i]; sx += brut[i] * i; } return sw ? sx / sw : (g[0] + g[g.length - 1]) / 2; });
+    };
+    const xa = Math.round(W * 0.08), xb = Math.round(W * 0.92), ya = Math.round(H * 0.45), yb = Math.round(H * 0.94);
+    const hz = traits(H, (y, x) => sombre[y * W + x], xa, xb, xb - xa).filter(y => y > H * 0.36);
+    const vt = traits(W, (x, y) => sombre[y * W + x], ya, yb, yb - ya);
+    if (window.__grilleDebug) window.__grilleDebug.push({ hz: hz.map(v => v / H), vt: vt.map(v => v / W) });
+    if (hz.length !== RANGS + 1 || vt.length !== COLS + 1) return null;
+    const regulier = v => { const pas = (v[v.length - 1] - v[0]) / (v.length - 1); return v.every((x, i) => Math.abs(x - (v[0] + i * pas)) < pas * 0.04); };
+    if (!regulier(hz) || !regulier(vt)) return null;
+    const g = { x0: vt[0] / W, x1: vt[COLS] / W, y0: hz[0] / H, y1: hz[RANGS] / H };
+    if (['x0', 'x1', 'y0', 'y1'].some(k => Math.abs(g[k] - attendu[k]) > 0.03)) return null;
+    return g;
+  } catch (e) { if (window.__grilleDebug) window.__grilleDebug.push({ erreur: String(e) }); return null; }
+}
+
+/* ===================== Sources d'images de feuilles ===================== */
+function chargerImage(src) {
+  return new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ko(new Error('Image illisible : ' + src)); im.src = src; });
+}
+const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h); return c; };
+
+class SourceScans {
+  constructor(fichiers) {
+    this.fichiers = fichiers; this.cache = new Map(); this.grilles = new Map();
+    const g = lireStockage(CLE_GRILLE);
+    this.grille = g && ['x0', 'x1', 'y0', 'y1'].every(k => typeof g[k] === 'number') ? g : { ...GRILLE_SCANS };
+  }
+  a(num) { return this.fichiers.has(num); }
+  /** Grille de cette feuille : détectée sur l'image si possible, sinon la grille réglée dans la console. */
+  grilleDe(num, img) {
+    if (!this.grilles.has(num)) this.grilles.set(num, detecterGrille(img, this.grille));
+    return this.grilles.get(num) || this.grille;
+  }
+  async image(num) {
+    if (!this.fichiers.has(num)) return null;
+    if (!this.cache.has(num)) this.cache.set(num, chargerImage(URL.createObjectURL(this.fichiers.get(num))));
+    return this.cache.get(num);
+  }
+}
+
+class SourceDemo {
+  constructor(personnes) { this.personnes = personnes; this.cache = new Map(); this.fond = null; this.grille = GRILLE_BAT; }
+  a() { return true; }
+  grilleDe() { return this.grille; }
+  async image(num) {
+    if (!this.cache.has(num)) this.cache.set(num, this.dessiner(num));
+    return this.cache.get(num);
+  }
+  async dessiner(num) {
+    if (!this.fond) this.fond = await chargerImage(FOND_FEUILLE);
+    await Promise.all([document.fonts.load('500 46px Caveat'), document.fonts.load('700 36px Nunito')]);
+    const W = this.fond.naturalWidth, H = this.fond.naturalHeight;
+    const c = toile(W, H), ctx = c.getContext('2d');
+    ctx.drawImage(this.fond, 0, 0);
+    ctx.fillStyle = '#d41f24'; ctx.font = '700 36px Nunito'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(String(num).padStart(3, '0'), 1176, 748);
+    const rnd = mulberry32(num * 7919);
+    const encres = ['#1c2a6e', '#202020', '#23408f', '#2b2b55'];
+    for (let k = 1; k <= 12; k++) {
+      const p = this.personnes.get(`${num}-${k}`); if (!p) continue;
+      const r = rectCase(GRILLE_BAT, W, H, k);
+      ctx.fillStyle = encres[Math.floor(rnd() * encres.length)];
+      const ecrire = (txt, fy, taille) => {
+        ctx.save();
+        ctx.translate(r.x + r.w * (0.07 + rnd() * 0.08), r.y + r.h * fy);
+        ctx.rotate((rnd() - 0.5) * 0.05);
+        ctx.font = `500 ${taille}px Caveat`;
+        ctx.fillText(txt, 0, 0);
+        ctx.restore();
+      };
+      ecrire(p.nom.toUpperCase(), 0.205, 46 + Math.floor(rnd() * 6));
+      ecrire(p.prenom, 0.535, 46 + Math.floor(rnd() * 6));
+      ecrire(p.classe || p.tel, 0.865, 44);
+    }
+    return c;
+  }
+}
+
+/** Vignette d'une case pour le public : sans la ligne téléphone (sauf case 12 : classe du vendeur). */
+async function vignettePublique(source, num, kase, largeur = 420) {
+  const img = await source.image(num); if (!img) return null;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const r = rectCase(source.grilleDe(num, img), W, H, kase), m = r.w * 0.025;
+  const h = (kase === 12 ? r.h : r.h * HAUT_SANS_TEL) + 2 * m, w = r.w + 2 * m;
+  const s = largeur / w, c = toile(largeur, h * s), ctx = c.getContext('2d');
+  ctx.fillStyle = '#fbf8f1'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(img, r.x - m, r.y - m, w, h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+/** Vignette complète (opérateur uniquement : téléphone visible). */
+async function vignetteOperateur(source, num, kase, largeur = 300) {
+  const img = await source.image(num); if (!img) return null;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const r = rectCase(source.grilleDe(num, img), W, H, kase), m = r.w * 0.02;
+  const w = r.w + 2 * m, h = r.h + 2 * m, s = largeur / w, c = toile(largeur, h * s);
+  c.getContext('2d').drawImage(img, r.x - m, r.y - m, w, h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85);
+}
+/** Feuille entière pour le public : grille floutée sauf la case gagnante, téléphone masqué. */
+async function feuillePublique(source, num, kase, largeur = 1100) {
+  const img = await source.image(num); if (!img) return null;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, s = largeur / W;
+  const c = toile(W * s, H * s), ctx = c.getContext('2d'), grille = source.grilleDe(num, img);
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  const gx = grille.x0 * c.width - 6, gy = grille.y0 * c.height - 6, gw = (grille.x1 - grille.x0) * c.width + 12, gh = (grille.y1 - grille.y0) * c.height + 12;
+  ctx.save(); ctx.beginPath(); ctx.rect(gx, gy, gw, gh); ctx.clip();
+  ctx.filter = 'blur(14px)';
+  const flou = ctx.filter === 'blur(14px)';
+  if (flou) { ctx.drawImage(img, 0, 0, c.width, c.height); ctx.filter = 'none'; ctx.fillStyle = 'rgba(251,248,241,.45)'; }
+  else { ctx.fillStyle = 'rgba(251,248,241,.94)'; }
+  ctx.fillRect(gx, gy, gw, gh); ctx.restore();
+  const r = rectCase(grille, c.width, c.height, kase);
+  const hv = kase === 12 ? r.h : r.h * HAUT_SANS_TEL;
+  ctx.drawImage(img, r.x / s, r.y / s, r.w / s, hv / s, r.x, r.y, r.w, hv);
+  if (kase !== 12) {
+    ctx.fillStyle = '#e9e4d8'; ctx.fillRect(r.x, r.y + hv, r.w, r.h - hv);
+    ctx.fillStyle = '#8a8270'; ctx.font = `700 ${Math.round(r.h * 0.075)}px Nunito`; ctx.textAlign = 'center';
+    ctx.fillText('téléphone masqué', r.x + r.w / 2, r.y + hv + (r.h - hv) * 0.58);
+  }
+  ctx.lineWidth = Math.max(5, c.width * 0.009); ctx.strokeStyle = '#c4161c';
+  ctx.strokeRect(r.x, r.y, r.w, r.h);
+  return { url: c.toDataURL('image/jpeg', 0.88), cx: (r.x + r.w / 2) / c.width, cy: (r.y + r.h / 2) / c.height };
+}
+
+/* ===================== Données de démonstration ===================== */
+function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const PRENOMS = ['Léa', 'Noah', 'Manon', 'Kylian', 'Hinatea', 'Sione', 'Malia', 'Tiare', 'Lucas', 'Jade', 'Enzo', 'Inès', 'Maïlys', 'Teiva', 'Mathis', 'Chloé', 'Kenji', 'Lina', 'Axel', 'Anaïs', 'Tavita', 'Moana', 'Hugo', 'Emma', 'Nathan', 'Louise', 'Théo', 'Camille', 'Soane', 'Vaimiti', 'Gabriel', 'Lola', 'Raphaël', 'Mila', 'Ethan', 'Zoé'];
+const NOMS = ['Martin', 'Bernard', 'Petit', 'Durand', 'Leroy', 'Moreau', 'Laurent', 'Michel', 'Garcia', 'Nguyen', 'Tran', 'Lefèvre', 'Roux', 'Fontaine', 'Chevalier', 'Robin', 'Gauthier', 'Perrin', 'Morel', 'Blanc', 'Faure', 'Mercier', 'Bonnet', 'Lambert', 'Rousseau', 'Vincent', 'Muller', 'Henry', 'Dupont', 'Girard'];
+const CLASSES = ['CP A', 'CP B', 'CE1 A', 'CE1 B', 'CE2 A', 'CE2 B', 'CM1 A', 'CM1 B', 'CM2 A', 'CM2 B'];
+
+function genererDemo() {
+  const rnd = mulberry32(20261208), pick = a => a[Math.floor(rnd() * a.length)];
+  const tel = () => `0${Math.floor(rnd() * 10)}.${String(Math.floor(rnd() * 100)).padStart(2, '0')}.${String(Math.floor(rnd() * 100)).padStart(2, '0')}`;
+  const papier = [], personnes = new Map();
+  for (let f = 1; f <= 900; f++) {
+    if (rnd() >= 0.26) continue;
+    const complete = rnd() < 0.82, k = complete ? 12 : 1 + Math.floor(rnd() * 9);
+    let famille = pick(NOMS);
+    for (let c = 1; c <= k; c++) {
+      if (rnd() < 0.4) famille = pick(NOMS);
+      const p = { nom: famille, prenom: pick(PRENOMS) };
+      if (c === 12) p.classe = pick(CLASSES); else p.tel = tel();
+      personnes.set(`${f}-${c}`, p); papier.push([f, c]);
+    }
+  }
+  const web = [];
+  for (let i = 0; i < 28; i++) {
+    const prenom = pick(PRENOMS), nom = pick(NOMS).toUpperCase(), t = `+687 ${tel()}`, nb = 1 + Math.floor(rnd() * 3);
+    for (let j = 0; j < nb; j++) web.push({ uid: 214598000 + i * 10 + j, prenom, nom, tel: t, date: `2026-11-${String(1 + (i % 28)).padStart(2, '0')}` });
+  }
+  return { papier, web, lots: LOTS_DEMO, personnes };
+}
+
+/* ===================== Petites aides ===================== */
+// replaceChildren/append ignorent null et false (sinon le DOM affiche « null »)
+function ignorerNull(win) {
+  for (const proto of [win.Element.prototype, win.DocumentFragment.prototype]) {
+    for (const nom of ['replaceChildren', 'append']) {
+      const orig = proto[nom];
+      proto[nom] = function (...items) { return orig.apply(this, items.filter(x => x != null && x !== false)); };
+    }
+  }
+}
+ignorerNull(window);
+const $ = s => document.querySelector(s);
+function h(doc, tag, props, ...enfants) {
+  const e = doc.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.style.cssText = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  enfants.flat().forEach(c => { if (c == null || c === false) return; e.append(c.nodeType ? c : doc.createTextNode(String(c))); });
+  return e;
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+const prix = v => `${Number(v).toLocaleString('fr-FR')} F`;
+const numFeuille = n => String(n).padStart(3, '0'); // comme sur la feuille imprimée (« FEUILLE N° 054 »)
+const nomPublic = cmd => `${cmd.prenom} ${String(cmd.nom || '').trim().charAt(0).toUpperCase()}.`;
+const etiquette = p => p.type === 'papier' ? `Feuille ${p.feuille} · case ${p.kase}` : `En ligne · ${nomPublic(p.cmd)}`;
+function lotsGroupes(lots) {
+  const m = new Map();
+  lots.forEach(l => { const k = l.libelle + '|' + l.valeur; if (!m.has(k)) m.set(k, { ...l, qte: 0 }); m.get(k).qte++; });
+  return [...m.values()];
+}
+function chronoTexte(d) { return `${String(d.getSeconds()).padStart(2, '0')},${String(d.getMilliseconds()).padStart(3, '0')}`; }
+/** Instant public d'un appui : heure locale à la milliseconde, telle qu'affichée, notée au journal et utilisée par le calcul. */
+function horloge(d) { const z = (v, n = 2) => String(v).padStart(n, '0'); return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())},${z(d.getMilliseconds(), 3)}`; }
+const FORMAT_HORLOGE = /^\d{2}:\d{2}:\d{2},\d{3}$/;
+function lireStockage(cle) { try { const v = localStorage.getItem(cle); return v ? JSON.parse(v) : null; } catch { return null; } }
+function ecrireStockage(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); return true; } catch { return false; } }
+
+/* ===================== Scène projetée ===================== */
+class Scene {
+  constructor(doc, win) {
+    this.doc = doc; this.win = win;
+    const hote = doc.getElementById('scene-hote');
+    hote.replaceChildren();
+    this.el = h(doc, 'div', { class: 'scene' });
+    this.progres = h(doc, 'div', { class: 'sc-progres', 'aria-hidden': 'true' });
+    this.num = h(doc, 'div', { class: 'sc-num', hidden: true });
+    this.centre = h(doc, 'main', { class: 'sc-centre' });
+    this.consigne = h(doc, 'div', { class: 'sc-consigne' });
+    this.chronoVal = h(doc, 'span', { class: 'val num', text: '--,---' });
+    this.chrono = h(doc, 'div', { class: 'sc-chrono', hidden: true }, h(doc, 'span', { class: 'lbl', text: 'Chrono' }), this.chronoVal);
+    this.ruban = h(doc, 'div', { class: 'sc-ruban', hidden: true });
+    this.confettis = h(doc, 'canvas', { class: 'sc-confettis' });
+    this.el.append(
+      h(doc, 'header', { class: 'sc-haut' },
+        h(doc, 'div', { class: 'sc-marque' }, h(doc, 'span', { class: 'etoiles', text: '★★★★★★' }), 'Tombola américaine',
+          h(doc, 'small', { text: "APE Alphonse Dillenseger" })),
+        this.progres, h(doc, 'div', { class: 'sc-droite' }, this.ruban, this.num)),
+      this.centre,
+      h(doc, 'footer', { class: 'sc-bas' }, this.consigne, this.chrono),
+      this.confettis);
+    hote.append(this.el);
+    this.el.addEventListener('click', () => { if (E.clic) presser(); }); // option : un clic (souris sans fil, écran tactile) = le bouton de l'élève
+    this.redim = () => this.ajuster(); win.addEventListener('resize', this.redim); this.ajuster();
+    this.raf = null; this.jeton = 0;
+  }
+  ajuster() {
+    const W = this.win.innerWidth, H = this.win.innerHeight;
+    const w = Math.min(W, H * 16 / 9), hh = w * 9 / 16;
+    Object.assign(this.el.style, { width: w + 'px', height: hh + 'px', left: (W - w) / 2 + 'px', top: (H - hh) / 2 + 'px' });
+    this.el.style.setProperty('--u', (w / 100) + 'px');
+    this.confettis.width = w; this.confettis.height = hh;
+  }
+  detruire() { this.win.removeEventListener('resize', this.redim); this.stopChrono(); }
+  theme(t) { this.el.classList.toggle('sombre', t === 'sombre'); this.doc.getElementById('scene-hote').classList.toggle('sombre', t === 'sombre'); }
+  mode(m) { this.ruban.hidden = m === 'officiel'; this.ruban.textContent = m === 'demo' ? 'DÉMO' : 'RÉPÉTITION'; }
+  entete(tirages, idx, enCours) {
+    const d = this.doc;
+    this.progres.replaceChildren(...tirages.map((t, i) => h(d, 'i', { class: i < idx || (i === idx && !enCours) ? 'fait' : i === idx ? 'cours' : '' })));
+    const t = tirages[idx];
+    this.num.hidden = !t; if (t) this.num.textContent = `Tirage n° ${t.bloc}`;
+  }
+  vider() { this.jeton++; this.stopChrono(); this.chrono.classList.remove('fige'); this.centre.replaceChildren(); }
+
+  intro(stats) {
+    const d = this.doc; this.vider(); this.num.hidden = true; this.chrono.hidden = true;
+    this.consigne.replaceChildren('Le tirage va commencer…');
+    this.centre.append(h(d, 'div', { class: 'v-intro' },
+      h(d, 'div', { class: 'eyebrow', text: 'Mardi 8 décembre 2026' }),
+      h(d, 'h1', null, 'Le grand ', h(d, 'em', { text: 'tirage' })),
+      h(d, 'p', { text: 'Chaque case cochée a la même chance de gagner.' }),
+      h(d, 'div', { class: 'chiffres' },
+        h(d, 'div', null, h(d, 'b', { class: 'num', text: stats.lots }), 'lots à gagner'),
+        h(d, 'div', null, h(d, 'b', { class: 'num', text: stats.participations.toLocaleString('fr-FR') }), 'participations'),
+        h(d, 'div', null, h(d, 'b', { class: 'num', text: stats.tirages }), 'tirages'))));
+  }
+  attente(t, note) {
+    const d = this.doc; this.vider(); this.chrono.hidden = false; this.chronoVal.textContent = '--,---';
+    this.consigne.replaceChildren('Appuie sur le ', h(d, 'b', { text: 'gros bouton' }), ' pour lancer le chrono !');
+    const v = h(d, 'div', { class: 'v-attente' });
+    if (t.lots.length === 1) {
+      v.append(h(d, 'div', { class: 'eyebrow', text: 'À gagner' }), h(d, 'h2', { class: 'lot-unique', text: t.lots[0].libelle }),
+        h(d, 'div', { class: 'valeur' }, 'Valeur ', h(d, 'b', { class: 'num', text: prix(t.lots[0].valeur) })));
+    } else {
+      v.append(h(d, 'div', { class: 'eyebrow', text: `À gagner · ${t.lots.length} lots` }),
+        h(d, 'ul', { class: 'liste-lots' }, lotsGroupes(t.lots).map(g => h(d, 'li', null,
+          h(d, 'span', { class: 'qte num', text: `${g.qte} ×` }), h(d, 'span', { class: 'lib', text: g.libelle }), h(d, 'span', { class: 'val num', text: prix(g.valeur) })))));
+    }
+    if (note) v.append(h(d, 'div', { class: 'valeur num', text: note }));
+    this.centre.append(v);
+  }
+  /** Le chrono affiche l'heure réelle (secondes, millisecondes) : c'est exactement la valeur capturée à l'arrêt. */
+  demarrerChrono() {
+    const boucle = () => { this.chronoVal.textContent = chronoTexte(new Date()); this.raf = this.win.requestAnimationFrame(boucle); };
+    this.stopChrono(); boucle();
+  }
+  stopChrono() { if (this.raf) this.win.cancelAnimationFrame(this.raf); this.raf = null; }
+
+  /** Pendant le chrono, aucun numéro n'est affiché : le gagnant n'existe pas encore. */
+  roulement(t, depart) {
+    const d = this.doc; this.vider(); this.chrono.hidden = false;
+    this.consigne.replaceChildren('Chrono lancé à ', h(d, 'b', { class: 'num', text: depart || '' }), ' · appuie encore pour ', h(d, 'b', { text: 'l\'arrêter' }), ' !');
+    this.demarrerChrono();
+    if (t.lots.length === 1) {
+      this.centre.append(h(d, 'div', { class: 'v-unique sans-feuille' }, h(d, 'div', { class: 'res-texte' },
+        h(d, 'div', { class: 'eyebrow', text: t.lots[0].libelle }),
+        h(d, 'div', { class: 'slot' }, h(d, 'span', { class: 's-f mystere', text: '? ? ?' })))));
+    } else {
+      this.grilleCartes(t).cartes.forEach(c => c.qui.classList.add('mystere'));
+    }
+  }
+  figer(texte, depart, arret) {
+    this.stopChrono(); this.jeton++;
+    this.chronoVal.textContent = texte; this.chrono.classList.add('fige');
+    this.consigne.replaceChildren('Lancé à ', h(this.doc, 'b', { class: 'num', text: depart }), ' · arrêté à ', h(this.doc, 'b', { class: 'num', text: arret }));
+  }
+  grilleCartes(t) {
+    const d = this.doc, n = t.lots.length;
+    const cols = n <= 3 ? n : n <= 6 ? 3 : n <= 9 ? 3 : 4, rangs = Math.ceil(n / cols);
+    const grilleEl = h(d, 'div', { class: 'grille-cartes' });
+    grilleEl.style.setProperty('--cols', cols);
+    grilleEl.style.setProperty('--haut', `calc(var(--u) * ${Math.min(13, 34 / rangs).toFixed(2)})`);
+    grilleEl.style.setProperty('--ratio-vign', '1.45');
+    const cartes = t.lots.map(l => {
+      const vign = h(d, 'div', { class: 'vign' }), qui = h(d, 'div', { class: 'g-qui num', text: '?' });
+      const el = h(d, 'div', { class: 'gc attend' }, vign, h(d, 'div', { class: 'txt' }, h(d, 'div', { class: 'g-lot', text: `${l.libelle} · ${prix(l.valeur)}` }), qui));
+      grilleEl.append(el); return { el, vign, qui };
+    });
+    this.centre.append(h(d, 'div', { class: 'v-grille' }, h(d, 'div', { class: 'eyebrow', text: `Tirage n° ${t.bloc} · ${n} lots` }), grilleEl));
+    return { cartes };
+  }
+  /** Révélation : gagnants = [{p, lot, vignette, feuille}] (images déjà préparées). */
+  async reveler(t, gagnants, instant = false) {
+    const d = this.doc; this.vider(); this.chrono.hidden = instant;
+    if (!instant) this.chrono.classList.add('fige');
+    const jeton = this.jeton;
+    const ok = () => jeton === this.jeton;
+    if (t.lots.length === 1) {
+      const g = gagnants[0], p = g.p;
+      const sf = h(d, 'span', { class: 's-f' }), sc = h(d, 'span', { class: 's-c' });
+      const slot = h(d, 'div', { class: 'slot' }, sf, sc);
+      const texte = h(d, 'div', { class: 'res-texte' }, h(d, 'div', { class: 'eyebrow', text: 'Gagnant du lot' }), h(d, 'h2', { class: 'lot', text: g.lot.libelle }), slot);
+      let visuel = null, imgZoom = null;
+      if (p.type === 'papier' && g.feuille) {
+        imgZoom = h(d, 'img', { src: g.feuille.url, alt: `Feuille ${p.feuille}, case ${p.kase}` });
+        visuel = h(d, 'div', { class: 'cadre-feuille' }, imgZoom);
+      } else if (p.type === 'web') {
+        visuel = h(d, 'div', { class: 'billet' }, h(d, 'div', { class: 'b-type', text: 'Billet acheté en ligne' }),
+          h(d, 'div', { class: 'b-nom', text: nomPublic(p.cmd) }), h(d, 'div', { class: 'b-det', text: `HelloAsso · billet ${p.n} sur ${p.cmd.billets || 5}` }));
+      }
+      const vue = h(d, 'div', { class: 'v-unique' + (visuel ? '' : ' sans-feuille') }, visuel, texte);
+      this.centre.append(vue);
+      const final = () => {
+        sf.classList.remove('mystere'); sc.classList.remove('mystere');
+        sf.textContent = p.type === 'papier' ? `Feuille ${numFeuille(p.feuille)}` : nomPublic(p.cmd);
+        sc.textContent = p.type === 'papier' ? `case ${p.kase}` : 'en ligne';
+      };
+      if (!instant) {
+        // Suspense sans faux numéros : on dévoile le vrai gagnant chiffre par chiffre.
+        const etape = async (fn, ms) => { if (!ok()) return false; fn(); await pause(T(ms)); return ok(); };
+        sf.className = 's-f mystere'; sf.textContent = '? ? ?';
+        if (!await etape(() => {}, 500)) return;
+        if (p.type === 'papier') {
+          const ch = numFeuille(p.feuille).split('');
+          for (let i = 1; i <= ch.length; i++) {
+            const vu = ch.slice(0, i).join(''), reste = ' ?'.repeat(ch.length - i);
+            if (!await etape(() => {
+              sf.classList.remove('mystere');
+              sf.replaceChildren('Feuille ', vu.slice(0, -1), h(d, 'span', { class: 'chiffre pop', text: vu.slice(-1) }), reste);
+              if (i === 1) { sc.className = 's-c mystere'; sc.textContent = 'case ?'; }
+            }, 650)) return;
+          }
+          if (!await etape(() => { sc.className = 's-c pop'; sc.textContent = `case ${p.kase}`; }, 600)) return;
+        } else {
+          if (!await etape(() => { sf.className = 's-f pop'; sf.textContent = 'Billet en ligne'; }, 900)) return;
+          if (!await etape(() => { sf.className = 's-f pop'; sf.textContent = nomPublic(p.cmd); sc.className = 's-c pop'; sc.textContent = 'en ligne'; }, 500)) return;
+        }
+        final();
+      } else final();
+      if (p.type === 'papier' && p.kase === 12) texte.append(h(d, 'p', { class: 'note' }, h(d, 'b', { text: 'Case 12' }), ' : la case du vendeur, gagnée par un élève !'));
+      if (p.type === 'papier' && !g.feuille) texte.append(h(d, 'p', { class: 'note', text: 'La feuille est retrouvée dans le classeur.' }));
+      if (visuel) {
+        visuel.classList.add('visible');
+        if (imgZoom) {
+          const s = 2.7, borne = v => Math.min(1 - 0.5 / s, Math.max(0.5 / s, v)); // la feuille couvre toujours le cadre
+          const tx = (0.5 - borne(g.feuille.cx)) * 100, ty = (0.5 - borne(g.feuille.cy)) * 100;
+          const zoomer = () => { imgZoom.style.transform = `scale(${s}) translate(${tx}%, ${ty}%)`; };
+          if (instant) { imgZoom.style.transition = 'none'; zoomer(); }
+          else { await pause(T(900)); if (!ok()) return; zoomer(); }
+        }
+      }
+      if (!instant) this.feuDArtifice();
+      this.consigne.replaceChildren(h(d, 'b', { text: 'Bravo !' }), ' ', p.type === 'papier' ? 'Le gagnant est sur la feuille projetée.' : 'Billet acheté en ligne.');
+    } else {
+      const { cartes } = this.grilleCartes(t);
+      this.consigne.replaceChildren(instant ? 'Résultats du tirage' : 'Découvrons les gagnants…');
+      for (let i = 0; i < gagnants.length; i++) {
+        const g = gagnants[i], c = cartes[i], p = g.p;
+        if (!instant) {
+          c.qui.classList.add('mystere'); c.el.classList.add('gagne');
+          await pause(T(450)); if (!ok()) return;
+          c.qui.classList.remove('mystere');
+        }
+        c.el.classList.remove('attend'); c.el.classList.add('gagne');
+        if (p.type === 'papier') {
+          c.qui.replaceChildren(`Feuille ${numFeuille(p.feuille)}`, h(d, 'small', { text: p.kase === 12 ? 'case 12 · vendeur' : `case ${p.kase}` }));
+          if (g.vignette) c.vign.append(h(d, 'img', { src: g.vignette, alt: `Feuille ${p.feuille}, case ${p.kase}` }));
+        } else {
+          c.qui.replaceChildren(nomPublic(p.cmd), h(d, 'small', { text: 'billet en ligne' }));
+          c.vign.classList.add('web'); c.vign.textContent = 'En ligne';
+        }
+        if (!instant) c.el.classList.add('pop');
+      }
+      if (!instant) this.feuDArtifice();
+      this.consigne.replaceChildren(h(d, 'b', { text: 'Bravo aux gagnants !' }));
+    }
+  }
+  fin(stats) {
+    const d = this.doc; this.vider(); this.num.hidden = true; this.chrono.hidden = true;
+    this.consigne.replaceChildren('Les gagnants absents seront contactés par l\'APE.');
+    this.centre.append(h(d, 'div', { class: 'v-fin' }, h(d, 'h1', { text: 'Merci à tous !' }),
+      h(d, 'p', { text: `${stats.gagnants} lots tirés · merci aux familles, aux élèves et à nos partenaires` })));
+    this.feuDArtifice();
+  }
+  feuDArtifice() {
+    if (MOUV_REDUIT) return;
+    const c = this.confettis, ctx = c.getContext('2d'), W = c.width, H = c.height;
+    const couleurs = ['#f4c445', '#c4161c', '#2a8fd6', '#0b1438', '#ff5a5f'];
+    const parts = Array.from({ length: 140 }, () => ({
+      x: W * (0.2 + Math.random() * 0.6), y: H * 0.35, vx: (Math.random() - 0.5) * W * 0.012, vy: -Math.random() * H * 0.022 - H * 0.004,
+      t: 4 + Math.random() * 6, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3, c: couleurs[Math.floor(Math.random() * couleurs.length)] }));
+    let frames = 0;
+    const anim = () => {
+      ctx.clearRect(0, 0, W, H);
+      parts.forEach(p => { p.vy += H * 0.0006; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.t / 2, -p.t / 4, p.t, p.t / 2); ctx.restore(); });
+      if (++frames < 150) this.win.requestAnimationFrame(anim); else ctx.clearRect(0, 0, W, H);
+    };
+    anim();
+  }
+}
+
+/* ===================== Contrôleur ===================== */
+const E = {
+  mode: null, liste: null, source: null, tirages: [], moteur: null, journal: [], ouverture: null, debut: null, depart: null,
+  idx: 0, phase: 'intro', depuis: 0, scene: null, fenetre: null, choisi: null, gagnantsParBloc: new Map(), occupe: false,
+  clic: false, dossierSauvegarde: null, sauvegarde: '',
+};
+const CLE_THEME = 'tombola-ape-theme';
+E.theme = (lireStockage(CLE_THEME) === 'sombre') ? 'sombre' : 'clair';
+function appliquerTheme() { if (E.scene) E.scene.theme(E.theme); const b = $('#b-theme'); if (b) b.textContent = E.theme === 'clair' ? 'Écran : clair (jour)' : 'Écran : sombre (nuit)'; }
+function basculerTheme() { E.theme = E.theme === 'clair' ? 'sombre' : 'clair'; ecrireStockage(CLE_THEME, E.theme); appliquerTheme(); }
+// « v2 » : méthode de calcul à instants enchaînés. Un journal enregistré par une version antérieure n'est pas repris.
+const cleOfficielDe = empreinte => `tombola-ape-officiel-v2-${empreinte}`;
+const etatJournal = () => ({ format: 'tombola-ape-journal/2', mode: E.mode, empreinte: E.liste.empreinte, debut: E.debut, ouverture: E.ouverture, tirages: E.journal });
+
+/** Démarre une séance. `reprise` = { ouverture, debut, journal } pour reprendre un tirage officiel interrompu. */
+function demarrer(mode, liste, source, lots, reprise) {
+  const tirages = construireTirages(lots);
+  const total = tirages.reduce((s, t) => s + t.lots.length, 0);
+  if (total > liste.participations.length) throw new Error('Il y a plus de lots que de participations.');
+  let rejoue = { moteur: new Moteur(liste), parBloc: new Map() };
+  if (reprise) rejoue = rejouerJournal(liste, tirages, reprise); // lève une erreur si le journal ne correspond pas à la liste
+  E.mode = mode; E.liste = liste; E.source = source; E.lotsSource = lots; E.tirages = tirages;
+  E.moteur = rejoue.moteur; E.gagnantsParBloc = rejoue.parBloc;
+  E.journal = reprise ? reprise.journal.slice() : []; E.ouverture = reprise ? reprise.ouverture || null : null; E.debut = reprise ? reprise.debut || null : null;
+  E.depart = null; E.choisi = null; E.occupe = false; E.clic = mode === 'demo'; E.sauvegarde = '';
+  if (E.journal.length) { E.idx = E.journal.length - 1; E.phase = 'resultat'; } // on reprend sur le dernier résultat affiché
+  else { E.idx = 0; E.phase = E.ouverture ? 'attente' : 'intro'; }
+  $('#accueil').hidden = true; $('#scene-hote').hidden = false; $('#bouton-console').hidden = false;
+  if (E.scene) E.scene.detruire();
+  E.scene = new Scene(document, window); E.scene.mode(mode); E.scene.theme(E.theme);
+  construireConsole();
+  afficherPhase(true);
+  if (mode !== 'demo' || BUILD === 'local') ouvrirConsole(true);
+}
+
+function noteOuverture() { return E.idx === 0 && E.ouverture ? `Tirage ouvert à ${E.ouverture}` : ''; }
+function afficherPhase(instant) {
+  const s = E.scene; if (!s) return;
+  s.entete(E.tirages, E.idx, E.phase !== 'resultat' && E.phase !== 'fin');
+  const t = E.tirages[E.idx];
+  if (E.phase === 'intro') s.intro({ lots: E.tirages.reduce((a, x) => a + x.lots.length, 0), participations: E.liste.participations.length, tirages: E.tirages.length });
+  else if (E.phase === 'attente') s.attente(t, noteOuverture());
+  else if (E.phase === 'roulement') s.roulement(t, E.depart);
+  else if (E.phase === 'resultat' || E.phase === 'graine' || E.phase === 'revelation') projeterResultat(t, true);
+  else if (E.phase === 'fin') s.fin({ gagnants: E.journal.reduce((a, j) => a + j.gagnants.length, 0) });
+  majConsole();
+}
+
+/** Prépare les images à projeter. La feuille entière (floutée) ne sert que pour un tirage à un seul lot. */
+async function preparerImages(gagnants, avecFeuille) {
+  return Promise.all(gagnants.map(async g => {
+    if (g.p.type !== 'papier' || !E.source.a(g.p.feuille)) return g;
+    try {
+      if (!g.vignette) g.vignette = await vignettePublique(E.source, g.p.feuille, g.p.kase);
+      if (avecFeuille && !g.feuille) g.feuille = await feuillePublique(E.source, g.p.feuille, g.p.kase);
+    } catch (e) { console.warn(e); }
+    return g;
+  }));
+}
+
+async function projeterResultat(t, instant) {
+  const gs = E.gagnantsParBloc.get(t.bloc); if (!gs || !E.scene) return;
+  const scene = E.scene;
+  await preparerImages(gs, t.lots.length === 1);
+  if (scene === E.scene) await scene.reveler(t, gs, instant);
+}
+
+/** Enregistre l'état du tirage officiel : dans le navigateur, et sur disque si un dossier de sauvegarde a été choisi. */
+function persister() {
+  if (E.mode === 'officiel' && !ecrireStockage(cleOfficielDe(E.liste.empreinte), etatJournal()))
+    messageConsole('Sauvegarde dans le navigateur impossible : activez la sauvegarde sur disque ou exportez après chaque tirage.', true);
+  sauvegarderSurDisque();
+}
+
+/** Premier appui : ouvre le tirage. L'instant d'ouverture amorce le calcul de tous les tirages. */
+function ouvrirTirage() {
+  const d = new Date();
+  E.ouverture = horloge(d); E.debut = d.toISOString(); E.moteur.ouvrir(E.ouverture);
+  E.phase = 'attente'; persister(); afficherPhase();
+}
+
+/** Bouton de l'élève. */
+async function presser() {
+  if (E.occupe || !E.scene) return;
+  if (E.phase === 'intro') { ouvrirTirage(); return; }
+  if (E.phase === 'attente') { E.depart = horloge(new Date()); E.depuis = performance.now(); E.phase = 'roulement'; afficherPhase(); return; }
+  if (E.phase === 'roulement' && performance.now() - E.depuis >= T(1200)) await arreter();
+}
+
+/** Abandon d'un chrono lancé par erreur : rien n'a été tiré, rien n'est inscrit au journal. */
+function annulerChrono() {
+  if (E.occupe || E.phase !== 'roulement') return;
+  E.depart = null; E.phase = 'attente'; afficherPhase();
+}
+
+async function arreter() {
+  E.occupe = true;
+  const d = new Date(), t = E.tirages[E.idx];
+  let gs;
+  try {
+    const arret = horloge(d);
+    const ps = E.moteur.tirer(t.bloc, E.depart, arret, t.lots.length);
+    E.journal.push({ tirage: t.bloc, depart: E.depart, arret, horodatage: d.toISOString(), cle: E.moteur.cle,
+      gagnants: ps.map((p, i) => ({ participation: p.id, lot: t.lots[i].libelle, valeur: t.lots[i].valeur })) });
+    gs = ps.map((p, i) => ({ p, lot: t.lots[i] }));
+    E.gagnantsParBloc.set(t.bloc, gs);
+    persister(); // le résultat est enregistré avant d'être montré
+  } catch (e) {
+    console.error(e); E.occupe = false; E.phase = 'attente'; afficherPhase();
+    messageConsole('Tirage impossible : ' + e.message, true); return;
+  }
+  // À partir d'ici le tirage est acquis : un incident d'affichage ne doit jamais bloquer la suite.
+  try {
+    E.phase = 'graine'; E.scene.figer(chronoTexte(d), E.depart, horloge(d)); majConsole();
+    await Promise.all([pause(T(1600)), preparerImages(gs, t.lots.length === 1)]);
+    E.phase = 'revelation';
+    E.scene.entete(E.tirages, E.idx, false);
+    await E.scene.reveler(t, gs, false);
+  } catch (e) {
+    console.error(e);
+    try { await E.scene.reveler(t, gs, true); } catch (e2) { console.error(e2); }
+    messageConsole('L\'animation a été interrompue : le résultat est affiché directement.', true);
+  } finally { E.phase = 'resultat'; E.depart = null; E.occupe = false; majConsole(); }
+}
+
+function suivant() {
+  if (E.occupe) return;
+  if (E.phase === 'intro') { ouvrirTirage(); return; }
+  if (E.phase !== 'resultat') return;
+  E.choisi = null;
+  if (E.idx < E.tirages.length - 1) { E.idx++; E.phase = 'attente'; } else { E.idx = E.tirages.length; E.phase = 'fin'; }
+  afficherPhase();
+}
+
+/* ---------- Sauvegarde du journal sur disque (facultative, Chrome et Edge) ---------- */
+const nomFichierJournal = () => `journal-${E.mode}.json`;
+async function choisirDossierSauvegarde() {
+  if (!('showDirectoryPicker' in window)) { messageConsole('Ce navigateur ne permet pas d\'écrire dans un dossier : le journal reste enregistré dans le navigateur. Pensez à exporter.', true); return; }
+  try {
+    E.dossierSauvegarde = await window.showDirectoryPicker({ mode: 'readwrite', id: 'tombola-tirage' });
+    await sauvegarderSurDisque(true);
+  } catch (e) { if (!e || e.name !== 'AbortError') messageConsole('Sauvegarde sur disque impossible : ' + (e && e.message || e), true); }
+  majConsole();
+}
+async function sauvegarderSurDisque(annoncer) {
+  if (!E.dossierSauvegarde || !E.liste) return;
+  try {
+    const f = await E.dossierSauvegarde.getFileHandle(nomFichierJournal(), { create: true });
+    const w = await f.createWritable(); await w.write(JSON.stringify(etatJournal(), null, 2)); await w.close();
+    E.sauvegarde = `Journal enregistré dans « ${E.dossierSauvegarde.name}/${nomFichierJournal()} » à ${new Date().toLocaleTimeString('fr-FR')}`;
+    if (annoncer) messageConsole(E.sauvegarde + '.');
+  } catch (e) {
+    E.sauvegarde = ''; E.dossierSauvegarde = null;
+    messageConsole('La sauvegarde sur disque a échoué (' + (e && e.message || e) + ') : le journal reste dans le navigateur, exportez les résultats.', true);
+  }
+  const el = $('#co-sauvegarde'); if (el) el.textContent = E.sauvegarde || 'Sauvegarde sur disque : non activée.';
+}
+
+/* ---------- Clavier (fenêtre principale et fenêtre de projection) ---------- */
+function brancherClavier(win) {
+  win.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (!E.scene) return;
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); presser(); }      // jamais d'activation de bouton par Espace
+    else if (e.key === 'ArrowRight' || e.key === 'n' || e.key === 'N') { e.preventDefault(); suivant(); }
+    else if (e.key === 'c' || e.key === 'C') { if (!E.fenetre) basculerConsole(); }
+    else if (e.key === 'f' || e.key === 'F') { pleinEcran(win); }
+    else if (e.key === 'Escape') { if (!$('#visionneuse').hidden) $('#visionneuse').hidden = true; else annulerChrono(); }
+  }, true);
+}
+function pleinEcran(win) {
+  const d = win.document;
+  try { if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen().catch(() => {}); } catch { /* optionnel */ }
+}
+
+/* ---------- Fenêtre de projection séparée ---------- */
+function ouvrirProjection() {
+  const w = window.open('', 'tombola-projection', 'popup,width=1280,height=720');
+  if (!w) { messageConsole('Le navigateur a bloqué la fenêtre de projection : autorisez les fenêtres pop-up pour ce fichier.', true); return; }
+  w.document.open();
+  w.document.write('<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Projection · Tombola APE</title><style>' +
+    document.getElementById('style-app').textContent + '</style></head><body><div id="scene-hote"></div></body></html>');
+  w.document.close();
+  ignorerNull(w);
+  E.scene.detruire();
+  E.fenetre = w; E.scene = new Scene(w.document, w); E.scene.mode(E.mode); E.scene.theme(E.theme);
+  brancherClavier(w);
+  $('#scene-hote').hidden = true; $('#bouton-console').hidden = true;
+  ouvrirConsole(true); $('#console').classList.add('large');
+  afficherPhase(true);
+  const veille = setInterval(() => {
+    if (E.fenetre !== w) { clearInterval(veille); return; }
+    if (!w.closed) return;
+    clearInterval(veille); E.fenetre = null;
+    E.scene = new Scene(document, window); E.scene.mode(E.mode); E.scene.theme(E.theme);
+    $('#scene-hote').hidden = false; $('#bouton-console').hidden = false; $('#console').classList.remove('large');
+    afficherPhase(true);
+  }, 800);
+}
+
+/* ===================== Console opérateur ===================== */
+function ouvrirConsole(v) { $('#console').hidden = !v; }
+function basculerConsole() { ouvrirConsole($('#console').hidden); }
+let msgTimer = null;
+function messageConsole(txt, ko) {
+  const m = $('#co-msg'); if (!m) return;
+  m.textContent = txt; m.classList.toggle('ko', !!ko); m.hidden = false;
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => { m.hidden = true; }, 9000);
+}
+
+function construireConsole() {
+  const d = document, co = $('#console');
+  const titreMode = { demo: 'Démo', repetition: 'Répétition', officiel: 'Officiel' }[E.mode];
+  const btn = (txt, cls, fn, id) => h(d, 'button', { class: 'btn ' + (cls || ''), type: 'button', id, onclick: e => { e.currentTarget.blur(); fn(); } }, txt);
+  co.replaceChildren(
+    h(d, 'div', { class: 'co-haut' },
+      h(d, 'h2', { text: 'Console' }), h(d, 'span', { class: `badge ${E.mode}`, text: titreMode }),
+      btn('Masquer', 'btn-petit btn-plat', () => ouvrirConsole(false), 'b-masquer')),
+    h(d, 'div', { class: 'co-corps' },
+      h(d, 'div', { class: 'co-bloc' },
+        h(d, 'div', { class: 'co-etat', id: 'co-etat' }),
+        h(d, 'div', { class: 'co-actions' },
+          btn('Bouton élève (Espace)', 'btn-or large', presser, 'b-presser'),
+          btn('Tirage suivant (→)', '', suivant, 'b-suivant'),
+          btn('Plein écran (F)', '', () => pleinEcran(E.fenetre || window)),
+          btn('Écran : clair (jour)', '', basculerTheme, 'b-theme'),
+          btn('Clic = bouton élève', '', () => { E.clic = !E.clic; majConsole(); }, 'b-clic'),
+          btn('Annuler le chrono (Échap)', 'large', annulerChrono, 'b-annuler'),
+          BUILD === 'local' ? btn('Ouvrir la fenêtre de projection', 'large', ouvrirProjection, 'b-proj') : null),
+        h(d, 'p', { class: 'co-msg', id: 'co-msg', hidden: true }),
+        BUILD === 'local' && E.mode !== 'demo' ? h(d, 'div', { class: 'co-ligne' }, btn('Sauvegarder le journal sur disque…', 'btn-petit', choisirDossierSauvegarde, 'b-sauvegarde')) : null,
+        BUILD === 'local' && E.mode !== 'demo' ? h(d, 'p', { class: 'co-info', id: 'co-sauvegarde', text: 'Sauvegarde sur disque : non activée.' }) : null),
+      h(d, 'div', { class: 'co-bloc b-gagnants' },
+        h(d, 'h3', { id: 'co-titre-gagnants', text: 'Gagnants' }),
+        h(d, 'div', { class: 'gagnants', id: 'co-gagnants' })),
+      h(d, 'div', { class: 'co-bloc' },
+        h(d, 'h3', { text: 'Tirages' }),
+        h(d, 'ul', { class: 'liste-tirages', id: 'co-tirages' }),
+        h(d, 'h3', { text: 'Liste figée' }),
+        h(d, 'p', { class: 'co-info' }, `${E.liste.participations.length.toLocaleString('fr-FR')} participations (${E.liste.nbPapier.toLocaleString('fr-FR')} cases papier, ${E.liste.nbWeb} billets en ligne)`),
+        h(d, 'div', { class: 'empreinte', text: E.liste.empreinte }),
+        h(d, 'div', { class: 'co-ligne' },
+          btn('Contrôler le journal', 'btn-petit', controlerJournal),
+          btn('Exporter les résultats', 'btn-petit', exporter),
+          E.mode !== 'officiel' ? btn('Recommencer', 'btn-petit', demanderRaz) : null,
+          btn('Quitter', 'btn-petit btn-plat', demanderQuitter)),
+        h(d, 'div', { id: 'co-confirm' }),
+        E.mode !== 'demo' ? h(d, 'details', null, h(d, 'summary', { text: 'Réglage de la grille des scans' }), h(d, 'div', { id: 'co-grille', style: 'margin-top:10px' })) : null)));
+  if (E.mode !== 'demo') construireReglageGrille();
+  appliquerTheme();
+  majConsole();
+}
+
+function majConsole() {
+  const d = document; if (!$('#co-etat')) return;
+  const t = E.tirages[E.idx];
+  const etapes = {
+    intro: ['Écran d\'accueil', 'Espace ou → : ouvrir le tirage et afficher le premier lot'],
+    attente: [`Tirage n° ${t && t.bloc} · ${t && t.lots.length} lot(s)`, 'Espace : l\'élève lance le chrono'],
+    roulement: [`Tirage n° ${t && t.bloc} · chrono lancé`, 'Espace : l\'élève arrête le chrono · Échap : annuler ce lancement'],
+    graine: [`Tirage n° ${t && t.bloc} · chrono arrêté`, 'Calcul des gagnants…'],
+    revelation: [`Tirage n° ${t && t.bloc} · révélation`, 'Patientez…'],
+    resultat: [`Tirage n° ${t && t.bloc} · terminé`, E.idx < E.tirages.length - 1 ? '→ : tirage suivant' : '→ : écran de fin'],
+    fin: ['Tous les tirages sont faits', 'Pensez à exporter les résultats'],
+  }[E.phase];
+  $('#co-etat').replaceChildren(h(d, 'b', { text: etapes[0] }), h(d, 'span', { text: etapes[1] }));
+  $('#b-presser').disabled = E.occupe || !['intro', 'attente', 'roulement'].includes(E.phase);
+  $('#b-presser').textContent = E.phase === 'roulement' ? 'Arrêter le chrono (Espace)' : E.phase === 'attente' ? 'Lancer le chrono (Espace)' : 'Bouton élève (Espace)';
+  $('#b-suivant').disabled = E.occupe || !['intro', 'resultat'].includes(E.phase);
+  $('#b-annuler').hidden = E.phase !== 'roulement';
+  $('#b-clic').textContent = E.clic ? 'Clic sur l\'écran : actif' : 'Clic sur l\'écran : inactif';
+  const ul = $('#co-tirages');
+  ul.replaceChildren(...E.tirages.map((x, i) => {
+    const fait = E.gagnantsParBloc.has(x.bloc), cours = i === E.idx && E.phase !== 'intro' && E.phase !== 'fin';
+    const resume = x.lots.length === 1 ? x.lots[0].libelle : `${x.lots.length} lots`;
+    return h(d, 'li', { class: [fait ? 'fait' : '', cours ? 'cours' : '', E.choisi === x.bloc ? 'choisi' : ''].join(' ') },
+      h(d, 'button', { type: 'button', onclick: e => { e.currentTarget.blur(); E.choisi = x.bloc; majConsole(); } },
+        h(d, 'span', { class: 't-n num', text: x.bloc }), h(d, 'span', { class: 't-l', text: resume }),
+        h(d, 'span', { class: 't-s', text: fait ? 'fait' : cours ? 'en cours' : '' })));
+  }));
+  majGagnants();
+}
+
+async function majGagnants() {
+  const d = document, zone = $('#co-gagnants'); if (!zone) return;
+  const bloc = E.choisi ?? (E.gagnantsParBloc.has(E.tirages[E.idx]?.bloc) ? E.tirages[E.idx].bloc : [...E.gagnantsParBloc.keys()].pop());
+  const gs = bloc != null ? E.gagnantsParBloc.get(bloc) : null;
+  $('#co-titre-gagnants').textContent = gs ? `Gagnants du tirage n° ${bloc}` : 'Gagnants';
+  if (!gs) { zone.replaceChildren(h(d, 'p', { class: 'co-info', text: E.choisi != null ? 'Ce tirage n\'a pas encore eu lieu.' : 'Les gagnants apparaîtront ici, avec le téléphone (visible uniquement sur cet écran).' })); return; }
+  const jeton = (majGagnants.j = (majGagnants.j || 0) + 1);
+  const lignes = await Promise.all(gs.map(async g => {
+    const p = g.p;
+    if (p.type === 'papier') {
+      const src = E.source.a(p.feuille) ? await vignetteOperateur(E.source, p.feuille, p.kase).catch(() => null) : null;
+      const pers = E.source.personnes && E.source.personnes.get(`${p.feuille}-${p.kase}`);
+      return h(d, 'div', { class: 'gg' }, src ? h(d, 'img', { src, alt: '' }) : h(d, 'div', { class: 'web', text: 'pas de scan' }),
+        h(d, 'div', { class: 'gg-t' }, h(d, 'div', { class: 'gg-lot', text: `${g.lot.libelle} · ${prix(g.lot.valeur)}` }),
+          h(d, 'div', { class: 'gg-qui num', text: `Feuille ${p.feuille} · case ${p.kase}${p.kase === 12 ? ' (vendeur)' : ''}` }),
+          pers ? h(d, 'div', { class: 'gg-det', text: `${pers.prenom} ${pers.nom.toUpperCase()} · ${pers.classe || pers.tel}` }) : null,
+          src ? h(d, 'button', { class: 'btn btn-petit', type: 'button', onclick: e => { e.currentTarget.blur(); voirFeuille(p.feuille, p.kase); } }, 'Voir la feuille') : null));
+    }
+    return h(d, 'div', { class: 'gg' }, h(d, 'div', { class: 'web', text: 'En ligne' }),
+      h(d, 'div', { class: 'gg-t' }, h(d, 'div', { class: 'gg-lot', text: `${g.lot.libelle} · ${prix(g.lot.valeur)}` }),
+        h(d, 'div', { class: 'gg-qui', text: `${p.cmd.prenom} ${p.cmd.nom}` }),
+        h(d, 'div', { class: 'gg-det', text: `${p.cmd.tel || 'pas de téléphone'} · commande HelloAsso ${p.uid}, billet ${p.n}/${p.cmd.billets || 5}` })));
+  }));
+  if (jeton !== majGagnants.j) return;
+  const ent = E.journal.find(j => j.tirage === bloc);
+  zone.replaceChildren(
+    ent ? h(d, 'p', { class: 'co-info num' }, `Chrono lancé à ${ent.depart} · arrêté à ${ent.arret}`) : null,
+    ...lignes,
+    E.choisi != null && E.phase !== 'roulement' && !E.occupe ? h(d, 'button', { class: 'btn btn-petit', type: 'button', onclick: e => { e.currentTarget.blur(); E.scene.entete(E.tirages, E.idx, false); projeterResultat(E.tirages.find(x => x.bloc === bloc), true); } }, 'Projeter ces résultats') : null,
+    E.choisi != null ? h(d, 'button', { class: 'btn btn-petit btn-plat', type: 'button', onclick: e => { e.currentTarget.blur(); E.choisi = null; afficherPhase(true); } }, 'Revenir au tirage en cours') : null);
+}
+
+async function voirFeuille(num, kase) {
+  const img = await E.source.image(num); if (!img) return;
+  const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+  const c = toile(W, H), ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+  const r = rectCase(E.source.grilleDe(num, img), W, H, kase); ctx.lineWidth = Math.max(4, W * 0.006); ctx.strokeStyle = '#c4161c'; ctx.strokeRect(r.x, r.y, r.w, r.h);
+  const v = $('#visionneuse');
+  v.replaceChildren(h(document, 'div', { class: 'vz' }, h(document, 'img', { src: c.toDataURL('image/jpeg', 0.9), alt: `Feuille ${num}` })),
+    h(document, 'button', { class: 'btn', type: 'button', onclick: () => { v.hidden = true; } }, 'Fermer (Échap)'));
+  v.hidden = false;
+}
+
+function controlerJournal() {
+  try {
+    rejouerJournal(E.liste, E.tirages, { ouverture: E.ouverture, journal: E.journal });
+    messageConsole(`Journal contrôlé : ${E.journal.length} tirage(s) recalculé(s) à partir de la liste figée et des instants notés, gagnants identiques.`);
+  } catch (e) { messageConsole('Contrôle en échec : ' + e.message, true); }
+}
+
+function confirmer(texte, libelle, action) {
+  const z = $('#co-confirm');
+  z.replaceChildren(h(document, 'div', { class: 'confirm-zone' }, h(document, 'p', { class: 'co-info', text: texte }),
+    h(document, 'div', { class: 'co-ligne' },
+      h(document, 'button', { class: 'btn btn-rouge btn-petit', type: 'button', onclick: () => { z.replaceChildren(); action(); } }, libelle),
+      h(document, 'button', { class: 'btn btn-petit', type: 'button', onclick: () => z.replaceChildren() }, 'Annuler'))));
+}
+function demanderRaz() { confirmer('Effacer tous les tirages de cette session et revenir à l\'écran d\'accueil du tirage ?', 'Recommencer', () => {
+  if (E.fenetre && !E.fenetre.closed) { const w = E.fenetre; E.fenetre = null; w.close(); $('#console').classList.remove('large'); }
+  demarrer(E.mode, E.liste, E.source, E.lotsSource); }); }
+function demanderQuitter() {
+  confirmer(E.mode === 'officiel' ? 'Quitter ? Le journal officiel reste sauvegardé sur ce navigateur et le tirage reprendra là où il s\'est arrêté.' : 'Quitter et revenir au choix du mode ?', 'Quitter', quitter);
+}
+function quitter() {
+  if (E.fenetre && !E.fenetre.closed) { const w = E.fenetre; E.fenetre = null; w.close(); }
+  if (E.scene) E.scene.detruire();
+  E.scene = null; E.mode = null; E.dossierSauvegarde = null;
+  $('#scene-hote').replaceChildren(); $('#scene-hote').hidden = true;
+  $('#console').hidden = true; $('#console').classList.remove('large'); $('#bouton-console').hidden = true;
+  $('#accueil').hidden = false;
+}
+
+/* ---------- Export ---------- */
+/** Fichier local : téléchargement direct. Démo publiée sur claude.ai : passe par la capacité « downloads »
+ *  (le navigateur y bloque les téléchargements directs), qui demande une confirmation au visiteur. */
+async function telecharger(nom, contenu, type) {
+  if (BUILD === 'artifact') {
+    const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
+    if (!dl) throw { code: 'unavailable' };
+    await dl.save({ filename: nom, data: contenu });
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([contenu], { type })); a.download = nom;
+  document.body.append(a); a.click(); a.remove();
+}
+async function exporter() {
+  if (!E.journal.length) { messageConsole('Aucun tirage n\'a encore eu lieu : rien à exporter.', true); return; }
+  const n = new Date(), z = v => String(v).padStart(2, '0');
+  const horo = `${n.getFullYear()}${z(n.getMonth() + 1)}${z(n.getDate())}-${z(n.getHours())}${z(n.getMinutes())}`;
+  const sep = ';', q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lignes = [['Tirage', 'Ordre', 'Lot', 'Valeur', 'Type', 'Feuille', 'Case', 'Prénom', 'Nom', 'Téléphone / classe', 'Commande HelloAsso', 'Chrono lancé à', 'Chrono arrêté à', 'Date'].map(q).join(sep)];
+  for (const ent of E.journal) {
+    E.gagnantsParBloc.get(ent.tirage).forEach((g, i) => {
+      const p = g.p, w = p.type === 'web';
+      // En démo, les noms fictifs des feuilles papier sont connus ; pour un vrai tirage ils sont à recopier depuis la feuille.
+      const pers = !w && E.source.personnes ? E.source.personnes.get(`${p.feuille}-${p.kase}`) : null;
+      lignes.push([ent.tirage, i + 1, g.lot.libelle, g.lot.valeur, w ? 'en ligne' : 'papier', w ? '' : p.feuille, w ? '' : p.kase,
+        w ? p.cmd.prenom : pers ? pers.prenom : '', w ? p.cmd.nom : pers ? pers.nom.toUpperCase() : '',
+        w ? p.cmd.tel : pers ? (pers.classe || pers.tel) : '', w ? p.uid : '', ent.depart, ent.arret, new Date(ent.horodatage).toLocaleDateString('fr-FR')].map(q).join(sep));
+    });
+  }
+  const journal = { ...etatJournal(), exporte: n.toISOString() };
+  const fichiers = [
+    [`resultats-tirage-${E.mode}-${horo}.csv`, '﻿' + lignes.join('\r\n'), 'text/csv', 'résultats (CSV)'],
+    [`journal-tirage-${E.mode}-${horo}.json`, JSON.stringify(journal, null, 2), 'application/json', 'journal (JSON)'],
+  ];
+  const ok = [];
+  for (const [nom, contenu, type, lib] of fichiers) {
+    try { await telecharger(nom, contenu, type); ok.push(lib); }
+    catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') continue;
+      messageConsole(code === 'rate_limited' ? 'Un téléchargement est déjà en attente de confirmation : réessayez dans un instant.'
+        : 'Le téléchargement n\'est pas disponible dans cet affichage. Ouvrez la démo dans claude.ai ou utilisez le fichier local.', true);
+      return;
+    }
+  }
+  messageConsole(ok.length ? `Téléchargé : ${ok.join(' et ')}.` : 'Téléchargement annulé.', !ok.length);
+}
+
+/* ---------- Réglage de la grille (scans réels) ---------- */
+/** La grille est normalement détectée sur chaque feuille. Ce réglage sert de secours si la détection échoue. */
+async function construireReglageGrille() {
+  const z = $('#co-grille'); if (!z) return;
+  const d = document, src = E.source, num = E.liste.feuilles.find(f => src.a(f));
+  if (num == null) { z.replaceChildren(h(d, 'p', { class: 'co-info', text: 'Aucun scan trouvé.' })); return; }
+  const img = await src.image(num);
+  const auto = detecterGrille(img, src.grille);
+  const c = toile(300, 300 * 1.4142); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  const svg = d.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 100 141.42'); svg.setAttribute('preserveAspectRatio', 'none');
+  const dessiner = () => {
+    const g = src.grille, L = [];
+    for (let i = 0; i <= COLS; i++) { const x = (g.x0 + (g.x1 - g.x0) * i / COLS) * 100; L.push(`<line x1="${x}" y1="${g.y0 * 141.42}" x2="${x}" y2="${g.y1 * 141.42}"/>`); }
+    for (let j = 0; j <= RANGS; j++) { const y = (g.y0 + (g.y1 - g.y0) * j / RANGS) * 141.42; L.push(`<line x1="${g.x0 * 100}" y1="${y}" x2="${g.x1 * 100}" y2="${y}"/>`); }
+    svg.innerHTML = `<g stroke="#d41f24" stroke-width=".5" fill="none">${L.join('')}</g>`;
+  };
+  const curseur = (cle, lib) => {
+    const inp = h(d, 'input', { type: 'range', id: 'g-' + cle, min: 0, max: 1, step: 0.001, value: src.grille[cle] });
+    const val = h(d, 'span', { class: 'num', text: (src.grille[cle] * 100).toFixed(1) + ' %' });
+    inp.addEventListener('input', () => { src.grille[cle] = Number(inp.value); src.grilles.clear(); val.textContent = (src.grille[cle] * 100).toFixed(1) + ' %'; dessiner(); ecrireStockage(CLE_GRILLE, src.grille); });
+    return [h(d, 'label', { for: 'g-' + cle, text: lib }), inp, val];
+  };
+  dessiner();
+  z.replaceChildren(
+    h(d, 'p', { class: auto ? 'co-msg' : 'avert', text: auto ? `Feuille ${num} : quadrillage détecté automatiquement. Le réglage ci-dessous ne sert que de secours.` : `Feuille ${num} : quadrillage non détecté, c'est le réglage ci-dessous qui est utilisé. Les lignes rouges doivent suivre le quadrillage des cases.` }),
+    h(d, 'div', { class: 'apercu-grille' }, h(d, 'img', { src: c.toDataURL('image/jpeg', 0.8), alt: '' }), svg),
+    h(d, 'div', { class: 'reglage' }, curseur('x0', 'Gauche'), curseur('x1', 'Droite'), curseur('y0', 'Haut'), curseur('y1', 'Bas')),
+    h(d, 'button', { class: 'btn btn-petit', type: 'button', onclick: () => { src.grille = { ...GRILLE_SCANS }; src.grilles.clear(); ecrireStockage(CLE_GRILLE, src.grille); construireReglageGrille(); } }, 'Valeurs par défaut'));
+}
+
+/* ===================== Accueil : démo et chargement du dossier ===================== */
+function erreurAccueil(e) {
+  const zone = $('#resume-dossier'); zone.hidden = false;
+  zone.replaceChildren(h(document, 'h2', { text: 'Impossible de démarrer' }), h(document, 'p', { class: 'erreur', text: e && e.message ? e.message : String(e) }));
+  zone.scrollIntoView();
+}
+$('#b-demo').addEventListener('click', () => {
+  try {
+    const demo = genererDemo();
+    demarrer('demo', construireListe(demo.papier, demo.web), new SourceDemo(demo.personnes), demo.lots);
+  } catch (e) { erreurAccueil(e); }
+});
+
+if (BUILD !== 'local') $('#carte-dossier').hidden = true;
+
+/** Un journal officiel utilisable pour cette liste : même empreinte, format courant, au moins ouvert. */
+function journalValide(j, empreinte) {
+  return j && j.format === 'tombola-ape-journal/2' && j.mode === 'officiel' && j.empreinte === empreinte && Array.isArray(j.tirages) && !!j.ouverture;
+}
+
+$('#i-dossier').addEventListener('change', async ev => {
+  const fichiers = [...ev.target.files]; ev.target.value = '';
+  if (!fichiers.length) return;
+  const zone = $('#resume-dossier'), d = document; zone.hidden = false;
+  try {
+    const chemin = f => f.webkitRelativePath || f.name;
+    const fj = fichiers.find(f => /(^|\/)liste\.json$/i.test(chemin(f)));
+    if (!fj) throw new Error('Fichier liste.json introuvable dans ce dossier.');
+    const data = JSON.parse(await fj.text());
+    if (data.format !== 'tombola-ape/1') throw new Error('liste.json : format non reconnu (attendu « tombola-ape/1 »).');
+    const liste = construireListe(data.participations.papier || [], data.participations.web || []);
+    // Scans : les images numérotées du sous-dossier feuilles/ (à défaut, celles du dossier lui-même)
+    const images = fichiers.map(f => ({ f, m: chemin(f).match(/(?:^|\/)0*(\d+)\.(jpe?g|png|webp)$/i) })).filter(x => x.m);
+    const dansFeuilles = images.filter(x => /(^|\/)feuilles\/[^/]+$/i.test(chemin(x.f)));
+    const scans = new Map();
+    (dansFeuilles.length ? dansFeuilles : images).forEach(x => scans.set(Number(x.m[1]), x.f));
+    const manquants = liste.feuilles.filter(f => !scans.has(f));
+    const tirages = construireTirages(data.lots);
+    const nbLots = tirages.reduce((s, t) => s + t.lots.length, 0);
+    if (nbLots > liste.participations.length) throw new Error('Il y a plus de lots que de participations.');
+    const conforme = data.empreinte === liste.empreinte;
+    const source = new SourceScans(scans);
+
+    // Tirage officiel déjà commencé ? On cherche dans le navigateur et dans les fichiers journal-*.json du dossier.
+    const candidats = [];
+    const local = lireStockage(cleOfficielDe(liste.empreinte));
+    if (journalValide(local, liste.empreinte)) candidats.push({ j: local, origine: 'ce navigateur' });
+    for (const f of fichiers.filter(f => /(^|\/)journal[^/]*\.json$/i.test(chemin(f)))) {
+      try { const j = JSON.parse(await f.text()); if (journalValide(j, liste.empreinte)) candidats.push({ j, origine: `le fichier ${f.name}` }); } catch (e) { /* fichier illisible : ignoré */ }
+    }
+    candidats.sort((a, b) => b.j.tirages.length - a.j.tirages.length);
+    let reprise = candidats[0] || null;
+
+    const lancer = (mode, rep) => { try { demarrer(mode, liste, source, data.lots, rep); } catch (e) { erreurAccueil(new Error(`Le journal trouvé ne correspond pas à cette liste (${e.message}). Le tirage n'a pas été repris.`)); } };
+    const chk = h(d, 'input', { type: 'checkbox', id: 'i-confirm' });
+    const bOff = h(d, 'button', { class: 'btn btn-rouge', type: 'button', disabled: true });
+    const zoneReprise = h(d, 'div', { class: 'resume' });
+    const majReprise = () => {
+      bOff.textContent = reprise ? 'Reprendre le tirage officiel' : 'Lancer le tirage officiel';
+      if (!reprise) { zoneReprise.replaceChildren(); return; }
+      const champ = h(d, 'input', { type: 'text', id: 'i-effacer', placeholder: 'EFFACER', autocomplete: 'off', style: 'max-width:9em;padding:.35em .5em;border-radius:8px;border:1px solid var(--trait);background:var(--nuit)' });
+      zoneReprise.replaceChildren(
+        h(d, 'p', { class: 'avert', text: `Un tirage officiel est déjà commencé pour cette liste : ${reprise.j.tirages.length} tirage(s) sur ${tirages.length}, ouvert le ${reprise.j.debut ? new Date(reprise.j.debut).toLocaleString('fr-FR') : '?'} (trouvé dans ${reprise.origine}). Il reprendra où il s'est arrêté, avec les mêmes gagnants.` }),
+        h(d, 'details', null, h(d, 'summary', { text: 'C\'était un essai : effacer ce tirage officiel' }),
+          h(d, 'p', { class: 'co-info', text: 'À n\'utiliser que si ce tirage officiel a été lancé par erreur ou pour un essai. Tapez EFFACER puis validez. Si un fichier journal-officiel.json se trouve dans le dossier, supprimez-le aussi.' }),
+          h(d, 'div', { class: 'co-ligne' }, h(d, 'label', { for: 'i-effacer', class: 'co-info', text: 'Confirmation :' }), champ,
+            h(d, 'button', { class: 'btn btn-petit', type: 'button', onclick: () => {
+              if (champ.value.trim() !== 'EFFACER') { champ.focus(); return; }
+              try { localStorage.removeItem(cleOfficielDe(liste.empreinte)); } catch (e) { /* stockage indisponible */ }
+              reprise = null; majReprise();
+            } }, 'Effacer'))));
+    };
+    majReprise();
+    chk.addEventListener('change', () => { bOff.disabled = !chk.checked || !conforme; });
+    bOff.addEventListener('click', () => lancer('officiel', reprise ? { ouverture: reprise.j.ouverture, debut: reprise.j.debut, journal: reprise.j.tirages } : null));
+    zone.replaceChildren(
+      h(d, 'h2', { text: 'Dossier chargé' }),
+      h(d, 'div', { class: 'resume-grille' },
+        h(d, 'div', { class: 'stat' }, h(d, 'b', { class: 'num', text: liste.feuilles.length }), h(d, 'span', { text: 'feuilles papier' })),
+        h(d, 'div', { class: 'stat' }, h(d, 'b', { class: 'num', text: liste.nbPapier.toLocaleString('fr-FR') }), h(d, 'span', { text: 'cases papier' })),
+        h(d, 'div', { class: 'stat' }, h(d, 'b', { class: 'num', text: liste.nbWeb }), h(d, 'span', { text: 'billets en ligne' })),
+        h(d, 'div', { class: 'stat' }, h(d, 'b', { class: 'num', text: `${nbLots} / ${tirages.length}` }), h(d, 'span', { text: 'lots / tirages' }))),
+      h(d, 'p', { class: 'co-info', text: `Liste figée le ${data.figeeLe ? new Date(data.figeeLe).toLocaleString('fr-FR') : '?'} · empreinte recalculée :` }),
+      h(d, 'div', { class: 'empreinte', text: liste.empreinte }),
+      conforme ? h(d, 'p', { class: 'co-msg', text: 'Identique à l\'empreinte enregistrée dans la Google Sheet.' })
+        : h(d, 'p', { class: 'erreur', text: 'L\'empreinte ne correspond pas à celle de la Google Sheet : le tirage officiel est bloqué.' }),
+      manquants.length ? h(d, 'p', { class: 'avert', text: `${manquants.length} feuille(s) sans scan : ${manquants.slice(0, 25).join(', ')}${manquants.length > 25 ? '…' : ''}. Elles restent en jeu, il faudra chercher la feuille papier.` })
+        : h(d, 'p', { class: 'co-msg', text: `Toutes les feuilles ont leur scan (${scans.size} images).` }),
+      h(d, 'div', { class: 'co-ligne' }, h(d, 'button', { class: 'btn btn-or', type: 'button', onclick: () => lancer('repetition', null) }, 'Lancer une répétition')),
+      zoneReprise,
+      h(d, 'label', { class: 'case-confirm', for: 'i-confirm' }, chk, 'La liste est figée et l\'empreinte ci-dessus a été constatée par le bureau.'),
+      h(d, 'div', { class: 'co-ligne' }, bOff));
+  } catch (e) {
+    zone.replaceChildren(h(d, 'h2', { text: 'Dossier non valide' }), h(d, 'p', { class: 'erreur', text: e.message }));
+  }
+});
+
+$('#bouton-console').addEventListener('click', e => { e.currentTarget.blur(); basculerConsole(); });
+brancherClavier(window);
+window.__tombola = { E, sha256, construireListe, construireTirages, Moteur, rejouerJournal, genererDemo, presser, suivant, detecterGrille, horloge };
+</script>
+
+</body>
+</html>

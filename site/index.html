@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tombola APE · outils du tirage</title>
+<style>
+:root { --fond: #fbf8f1; --carte: #fff; --encre: #1d1d1f; --doux: #5b6170; --rouge: #c8202b; --trait: #e4ddd0; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --fond: #0d1533; --carte: #151f48; --encre: #eef1fb; --doux: #a6b0d8; --rouge: #ff5a5f; --trait: #2d3c7a; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond); color: var(--encre); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; display: grid; gap: 18px; }
+h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); line-height: 1.1; color: var(--rouge); }
+.sous { margin: 4px 0 0; color: var(--doux); }
+a.outil { display: grid; gap: 4px; background: var(--carte); border: 1px solid var(--trait); border-radius: 14px; padding: 16px 18px; color: inherit; text-decoration: none; }
+a.outil:hover { border-color: var(--rouge); }
+a.outil b { font-size: 18px; }
+a.outil span { color: var(--doux); font-size: 15px; }
+.note { color: var(--doux); font-size: 14px; border-top: 1px solid var(--trait); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tombola de l'APE</h1>
+    <p class="sous">APE Alphonse Dillenseger · outils du tirage au sort</p>
+  </header>
+  <a class="outil" href="Tirage tombola - explications.pdf"><b>Comment se passe le tirage ?</b><span>Explications pour les familles et le bureau (PDF, 2 pages).</span></a>
+  <a class="outil" href="tirage-tombola-demo.html"><b>Démonstration du tirage</b><span>L'application de tirage avec des participants fictifs, pour voir comment ça marche.</span></a>
+  <a class="outil" href="tirage-tombola.html"><b>Application de tirage</b><span>Pour le bureau : à enregistrer sur le portable du tirage et à ouvrir depuis le dossier qui contient liste.json et feuilles/.</span></a>
+  <a class="outil" href="preparation-scans.html"><b>Préparation des scans</b><span>Pour le bureau : lit le numéro de chaque feuille scannée et range les images pour le tirage.</span></a>
+  <a class="outil" href="tombola.gs"><b>Script Google Sheet</b><span>Contrôle de la liste, gel et export de liste.json (à coller dans Extensions › Apps Script).</span></a>
+  <p class="note">Aucune donnée de participant n'est publiée ici : les outils lisent la liste et les scans sur l'ordinateur qui les utilise, et rien n'est envoyé. Le <a href="https://github.com/APE-Alphonse-Dillenseger/artefact-tombola">code source est sur GitHub</a>.</p>
+</main>
+</body>
+</html>

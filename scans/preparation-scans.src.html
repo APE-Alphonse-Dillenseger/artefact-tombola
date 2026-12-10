@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Préparation des scans · Tombola APE</title>
+<style>
+@font-face{font-family:'Baloo 2';font-weight:800;font-display:block;src:url(data:font/woff2;base64,@POLICE:baloo2-800@) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:400;font-display:block;src:url(data:font/woff2;base64,@POLICE:nunito-400@) format('woff2')}
+@font-face{font-family:'Nunito';font-weight:700;font-display:block;src:url(data:font/woff2;base64,@POLICE:nunito-700@) format('woff2')}
+/* Outil de bureau : une colonne d'étapes numérotées, puis une grille de vérification. Mêmes couleurs que l'application de tirage. */
+:root{
+  --nuit:#0d1533; --nuit-2:#151f48; --nuit-3:#1f2c62; --trait:#2d3c7a; --rouge:#d41f24; --rouge-clair:#ff5a5f; --or:#f4c445;
+  --papier:#fbf8f1; --encre:#eef1fb; --doux:#a6b0d8; --ok:#5ccf95; --alerte:#ffb36b;
+  --f-titre:'Baloo 2','Arial Rounded MT Bold',system-ui,sans-serif; --f-texte:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--nuit);color:var(--encre);font-family:var(--f-texte);font-size:15px;line-height:1.45}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+main{max-width:1180px;margin:0 auto;padding:32px max(16px,env(safe-area-inset-right,0px)) 64px max(16px,env(safe-area-inset-left,0px));display:grid;gap:22px}
+h1{font-family:var(--f-titre);font-weight:800;font-size:clamp(30px,5vw,44px);line-height:1;margin:6px 0 6px}
+.etoiles{color:var(--or);letter-spacing:.35em;font-size:13px}
+.intro{color:var(--doux);margin:0;max-width:70ch}
+.carte{background:var(--nuit-2);border:1px solid var(--trait);border-radius:16px;padding:20px;display:grid;gap:12px;min-width:0}
+.carte h2{font-family:var(--f-titre);font-weight:800;font-size:22px;margin:0;display:flex;gap:10px;align-items:baseline}
+.carte h2 .n{color:var(--or)}
+.carte p{margin:0}
+.aide{color:var(--doux);font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;border:1px solid var(--trait);background:var(--nuit-3);padding:.55em 1em;border-radius:10px;cursor:pointer;font-weight:700;line-height:1.2}
+.btn:hover{border-color:var(--doux)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-or{background:var(--or);border-color:var(--or);color:#2a1d00}
+.btn-petit{padding:.3em .65em;font-size:13px;border-radius:8px}
+.ligne{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ok{color:var(--ok)} .ko{color:var(--rouge-clair);font-weight:700} .av{color:var(--alerte)}
+code{background:var(--nuit);padding:.1em .35em;border-radius:5px}
+.fichiers{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
+.fichiers li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--trait);padding:4px 0}
+.reglage{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+.apercu{position:relative;width:100%;aspect-ratio:1/1.4142;background:var(--papier);border-radius:8px;overflow:hidden}
+.apercu img{width:100%;height:100%;display:block;object-fit:fill}
+.apercu .zone{position:absolute;border:3px solid var(--rouge);background:rgba(212,31,36,.12)}
+.champs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.champs label{display:grid;gap:4px;font-size:13px;color:var(--doux)}
+.champs input{width:100%;background:var(--nuit);border:1px solid var(--trait);border-radius:8px;padding:.4em .5em}
+.zoom-test{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.zoom-test img{height:56px;background:#fff;border-radius:6px}
+.barre{height:12px;background:var(--nuit);border-radius:6px;overflow:hidden}
+.barre i{display:block;height:100%;width:0;background:var(--or);transition:width .2s}
+.compteurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cpt{background:var(--nuit);border-radius:12px;padding:10px 12px;border:1px solid transparent}
+.cpt b{display:block;font-family:var(--f-titre);font-size:26px;line-height:1.1}
+.cpt span{color:var(--doux);font-size:13px}
+.cpt.alerte{border-color:var(--alerte)} .cpt.alerte b{color:var(--alerte)}
+.cpt.bon b{color:var(--ok)}
+.filtres{display:flex;gap:8px;flex-wrap:wrap}
+.filtres button[aria-pressed="true"]{background:var(--or);border-color:var(--or);color:#2a1d00}
+.manquants{font-size:14px;color:var(--alerte);margin:0}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.pc{background:var(--nuit);border:1px solid var(--trait);border-radius:12px;padding:10px;display:grid;gap:8px;min-width:0;border-left-width:5px}
+.pc.s-ok,.pc.s-corrige{border-left-color:var(--ok)}
+.pc.s-douteux,.pc.s-deduit{border-left-color:var(--alerte)}
+.pc.s-doublon,.pc.s-hors,.pc.s-illisible{border-left-color:var(--rouge-clair)}
+.pc.ignoree{opacity:.6}
+.pc .vue{width:100%;height:52px;object-fit:contain;background:#fff;border-radius:6px;cursor:zoom-in;display:block;border:0;padding:0}
+.pc .vue img{width:100%;height:100%;object-fit:contain;display:block}
+.pc .meta{font-size:12px;color:var(--doux);display:flex;justify-content:space-between;gap:8px}
+.pc .meta span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .edit{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.pc input{width:100%;background:var(--nuit-2);border:1px solid var(--trait);border-radius:8px;padding:.35em .5em;font-family:var(--f-titre);font-weight:800;font-size:20px}
+.pc select{background:var(--nuit-2);border:1px solid var(--trait);border-radius:8px;padding:.4em}
+.pc .statut{font-size:13px;font-weight:700}
+.pc.s-ok .statut,.pc.s-corrige .statut{color:var(--ok)}
+.pc.s-douteux .statut,.pc.s-deduit .statut{color:var(--alerte)}
+.pc.s-doublon .statut,.pc.s-hors .statut,.pc.s-illisible .statut{color:var(--rouge-clair)}
+#loupe{position:fixed;inset:0;background:rgba(5,9,28,.9);display:grid;place-items:center;padding:16px;z-index:10}
+#loupe .vz{max-height:92vh;max-width:min(92vw,820px);overflow:auto;border-radius:10px;background:#fff}
+#loupe img{display:block;width:100%;height:auto}
+#loupe .btn{position:fixed;top:16px;right:16px}
+@media (max-width:700px){.reglage{grid-template-columns:1fr}.champs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="etoiles" aria-hidden="true">★★★★★★★★</div>
+    <h1>Préparation des scans</h1>
+    <p class="intro">Cet outil lit le numéro imprimé sur chaque feuille scannée («&nbsp;FEUILLE N° 254&nbsp;»), le compare à la liste des feuilles vendues, puis range les images dans le dossier <code>feuilles/</code> utilisé par l'application de tirage. Les scans restent sur cet ordinateur&nbsp;: rien n'est envoyé. Une connexion internet est nécessaire pour charger le lecteur de PDF (et, pour les pages difficiles, un lecteur de caractères de secours).</p>
+  </header>
+
+  <section class="carte" aria-labelledby="t1">
+    <h2 id="t1"><span class="n">1</span> Liste des feuilles vendues</h2>
+    <p class="aide">Le fichier <code>liste.json</code> exporté de la Google Sheet. Sans lui, l'outil lit quand même les numéros mais ne peut pas repérer les erreurs.</p>
+    <div class="ligne"><label class="btn" for="i-liste">Choisir liste.json</label><input id="i-liste" type="file" accept=".json,application/json" hidden><span id="r-liste" class="aide">Aucune liste chargée.</span></div>
+  </section>
+
+  <section class="carte" aria-labelledby="t2">
+    <h2 id="t2"><span class="n">2</span> Scans du copieur</h2>
+    <p class="aide">Un ou plusieurs PDF (ou des images JPG/PNG d'une page A4 entière). Les fichiers sont traités dans l'ordre alphabétique de leur nom, puis page par page. Scannez en couleur, à 200 dpi, comme le premier lot&nbsp;: le numéro rouge est alors reconnu directement. Pour le contrôle final, ajoutez tous les PDF en une seule fois&nbsp;: les doublons et les feuilles manquantes sont repérés sur l'ensemble.</p>
+    <div class="ligne"><label class="btn" for="i-scans">Ajouter des scans</label><input id="i-scans" type="file" accept=".pdf,application/pdf,image/jpeg,image/png" multiple hidden>
+      <button class="btn btn-petit" id="b-vider" type="button" hidden>Retirer tous les scans</button></div>
+    <ul class="fichiers" id="r-scans"></ul>
+    <details id="d-zone" hidden>
+      <summary>Zone où se trouve le numéro (à vérifier sur le premier scan)</summary>
+      <div class="reglage" style="margin-top:12px">
+        <div class="apercu" id="apercu"><img id="apercu-img" alt="Première page scannée"><div class="zone" id="apercu-zone"></div></div>
+        <div style="display:grid;gap:12px">
+          <p class="aide">Le cadre rouge doit entourer «&nbsp;FEUILLE N° …&nbsp;» avec un peu de marge. Valeurs en % de la largeur et de la hauteur de la page.</p>
+          <div class="champs">
+            <label>Gauche<input id="z-x0" type="number" step="0.5" min="0" max="100"></label>
+            <label>Droite<input id="z-x1" type="number" step="0.5" min="0" max="100"></label>
+            <label>Haut<input id="z-y0" type="number" step="0.5" min="0" max="100"></label>
+            <label>Bas<input id="z-y1" type="number" step="0.5" min="0" max="100"></label>
+          </div>
+          <div class="ligne"><button class="btn btn-petit" id="b-zone-defaut" type="button">Valeurs du bon à tirer</button>
+            <button class="btn btn-petit" id="b-test" type="button">Tester la lecture sur cette page</button></div>
+          <div class="zoom-test" id="r-test"></div>
+        </div>
+      </div>
+    </details>
+    <div class="ligne"><button class="btn btn-or" id="b-lire" type="button" disabled>Lire les numéros</button><span id="r-lire" class="aide"></span></div>
+    <div class="barre" id="barre" hidden><i></i></div>
+  </section>
+
+  <section class="carte" id="etape3" aria-labelledby="t3" hidden>
+    <h2 id="t3"><span class="n">3</span> Vérification</h2>
+    <div class="compteurs" id="compteurs"></div>
+    <p class="manquants" id="manquants"></p>
+    <p class="aide">Les pages en orange ou en rouge demandent un coup d'œil&nbsp;: cliquez sur l'image pour agrandir la page, corrigez le numéro si besoin, ou choisissez «&nbsp;Ignorer&nbsp;». Une page ignorée ne sera pas enregistrée.</p>
+    <div class="filtres" id="filtres">
+      <button class="btn btn-petit" type="button" data-f="verifier" aria-pressed="true">À vérifier</button>
+      <button class="btn btn-petit" type="button" data-f="toutes" aria-pressed="false">Toutes les pages</button>
+    </div>
+    <div class="grille" id="grille"></div>
+  </section>
+
+  <section class="carte" id="etape4" aria-labelledby="t4" hidden>
+    <h2 id="t4"><span class="n">4</span> Enregistrer</h2>
+    <p class="aide">Choisissez le dossier du tirage (celui qui contient <code>liste.json</code>)&nbsp;: les images y sont écrites dans <code>feuilles/</code>, nommées par numéro (<code>0254.jpg</code>), avec un rapport <code>rapport-scans.csv</code>. Si votre navigateur ne le permet pas, téléchargez un ZIP à décompresser dans ce dossier.</p>
+    <div class="ligne">
+      <button class="btn btn-or" id="b-dossier" type="button">Enregistrer dans le dossier du tirage</button>
+      <button class="btn" id="b-zip" type="button">Télécharger un ZIP</button>
+    </div>
+    <p id="r-export" class="aide"></p>
+  </section>
+</main>
+<div id="loupe" hidden></div>
+
+<script>
+'use strict';
+const LIBS = {
+  pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+  pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
+  tess: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  tessWorker: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+  tessCore: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+  tessLang: 'https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int',
+  zip: 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+};
+const DPI = 150;
+// Zone de recherche du numéro, en fractions de la page (mesurée sur le bon à tirer, avec de la marge).
+const ZONE_BAT = { x0: 0.70, x1: 0.975, y0: 0.355, y1: 0.445 };
+const CLE_ZONE = 'tombola-ape-zone-numero';
+
+const $ = s => document.querySelector(s);
+function h(tag, props, ...enfants) {
+  const e = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? '' : v);
+  }
+  enfants.flat().forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  return e;
+}
+const lire = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* facultatif */ } };
+const pad4 = n => String(n).padStart(4, '0');
+
+/* ---------- Chargement des bibliothèques (une seule fois) ---------- */
+const scripts = new Map();
+function chargerScript(url) {
+  if (!scripts.has(url)) scripts.set(url, new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = url; s.onload = ok;
+    s.onerror = () => ko(new Error('Chargement impossible : ' + url + ' (connexion internet ?)'));
+    document.head.append(s);
+  }));
+  return scripts.get(url);
+}
+let pdfLib = null;
+async function pdfjs() {
+  if (pdfLib) return pdfLib;
+  await chargerScript(LIBS.pdf);
+  const lib = window.pdfjsLib;
+  // Le worker vient du CDN : on l'enveloppe dans un worker local (fonctionne aussi en ouvrant le fichier depuis le disque).
+  const blob = new Blob([`importScripts('${LIBS.pdfWorker}');`], { type: 'application/javascript' });
+  lib.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(blob));
+  return (pdfLib = lib);
+}
+let ocr = null;
+async function moteurOcr() {
+  if (ocr) return ocr;
+  await chargerScript(LIBS.tess);
+  const w = await Tesseract.createWorker('eng', 1, { workerPath: LIBS.tessWorker, corePath: LIBS.tessCore, langPath: LIBS.tessLang, workerBlobURL: true });
+  await w.setParameters({ tessedit_pageseg_mode: '7', user_defined_dpi: '300' });
+  return (ocr = w);
+}
+
+/* ---------- État ---------- */
+const E = { attendus: null, attendusSet: null, sources: [], pages: [], filtre: 'verifier', zone: { ...ZONE_BAT } };
+{ const z = lire(CLE_ZONE); if (z && ['x0', 'x1', 'y0', 'y1'].every(k => typeof z[k] === 'number')) E.zone = z; }
+
+/* ---------- Étape 1 : liste.json ---------- */
+$('#i-liste').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.format !== 'tombola-ape/1') throw new Error('format non reconnu');
+    const nums = [...new Set((data.participations.papier || []).map(x => Number(x[0])))].sort((a, b) => a - b);
+    E.attendus = nums; E.attendusSet = new Set(nums);
+    $('#r-liste').replaceChildren(h('span', { class: 'ok', text: `${nums.length} feuilles vendues (n° ${nums[0]} à ${nums[nums.length - 1]}).` }));
+    if (E.pages.length) { classer(); afficher(); }
+  } catch (e) {
+    $('#r-liste').replaceChildren(h('span', { class: 'ko', text: 'Fichier non valide : ' + e.message }));
+  }
+});
+
+/* ---------- Étape 2 : scans ---------- */
+$('#i-scans').addEventListener('change', async ev => {
+  const nouveaux = [...ev.target.files]; ev.target.value = '';
+  $('#r-lire').textContent = 'Ouverture des fichiers…';
+  try {
+    for (const f of nouveaux) {
+      if (E.sources.some(s => s.nom === f.name && s.taille === f.size)) continue;
+      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') {
+        const lib = await pdfjs();
+        const doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        E.sources.push({ nom: f.name, taille: f.size, type: 'pdf', doc, nbPages: doc.numPages });
+      } else {
+        E.sources.push({ nom: f.name, taille: f.size, type: 'image', file: f, nbPages: 1 });
+      }
+    }
+    E.sources.sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
+    $('#r-lire').textContent = '';
+  } catch (e) { $('#r-lire').replaceChildren(h('span', { class: 'ko', text: e.message })); }
+  afficherSources();
+});
+$('#b-vider').addEventListener('click', () => { E.sources = []; E.pages = []; afficherSources(); $('#etape3').hidden = $('#etape4').hidden = true; });
+
+function afficherSources() {
+  const total = E.sources.reduce((s, x) => s + x.nbPages, 0);
+  $('#r-scans').replaceChildren(...E.sources.map(s => h('li', null, h('span', { text: s.nom }), h('span', { class: 'aide num', text: `${s.nbPages} page${s.nbPages > 1 ? 's' : ''}` }))));
+  if (E.sources.length) $('#r-scans').append(h('li', null, h('b', { text: 'Total' }), h('b', { class: 'num', text: `${total} pages` })));
+  $('#b-lire').disabled = !total; $('#b-vider').hidden = !total; $('#d-zone').hidden = !total;
+  if (total) apercu();
+}
+
+/** Rendu d'une page à 150 dpi dans un canvas. */
+async function rendre(src, i) {
+  if (src.type === 'pdf') {
+    const page = await src.doc.getPage(i + 1);
+    const vp = page.getViewport({ scale: DPI / 72 });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    page.cleanup();
+    return c;
+  }
+  const url = URL.createObjectURL(src.file);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const largeur = Math.round(8.27 * DPI), s = largeur / im.naturalWidth;
+    const c = document.createElement('canvas'); c.width = largeur; c.height = Math.round(im.naturalHeight * s);
+    c.getContext('2d', { willReadFrequently: true }).drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+function tourner180(c) {
+  const r = document.createElement('canvas'); r.width = c.width; r.height = c.height;
+  const ctx = r.getContext('2d', { willReadFrequently: true }); ctx.translate(c.width, c.height); ctx.rotate(Math.PI); ctx.drawImage(c, 0, 0);
+  return r;
+}
+
+/* ---------- Aperçu et réglage de la zone ---------- */
+let apercuCanvas = null;
+async function apercu() {
+  const src = E.sources[0]; if (!src) return;
+  apercuCanvas = await rendre(src, 0);
+  $('#apercu-img').src = apercuCanvas.toDataURL('image/jpeg', 0.7);
+  majZone();
+}
+function majZone() {
+  const z = E.zone, el = $('#apercu-zone');
+  Object.assign(el.style, { left: z.x0 * 100 + '%', top: z.y0 * 100 + '%', width: (z.x1 - z.x0) * 100 + '%', height: (z.y1 - z.y0) * 100 + '%' });
+  for (const k of ['x0', 'x1', 'y0', 'y1']) { const inp = $('#z-' + k); if (document.activeElement !== inp) inp.value = (z[k] * 100).toFixed(1); }
+}
+for (const k of ['x0', 'x1', 'y0', 'y1']) {
+  $('#z-' + k).addEventListener('input', ev => {
+    const v = Number(ev.target.value) / 100; if (!(v >= 0 && v <= 1)) return;
+    E.zone[k] = v; ecrire(CLE_ZONE, E.zone); majZone();
+  });
+}
+$('#b-zone-defaut').addEventListener('click', () => { E.zone = { ...ZONE_BAT }; ecrire(CLE_ZONE, E.zone); majZone(); });
+$('#b-test').addEventListener('click', async ev => {
+  const b = ev.currentTarget; b.disabled = true; $('#r-test').replaceChildren(h('span', { class: 'aide', text: 'Lecture… (le premier lancement télécharge le moteur, quelques secondes)' }));
+  try {
+    const r = await analyser(apercuCanvas);
+    $('#r-test').replaceChildren(r.vignette ? h('img', { src: r.vignette, alt: 'Zone lue' }) : null,
+      r.num != null ? h('span', { class: 'ok', text: `Numéro lu : ${r.num}${r.retourne ? ' (page à l\'envers)' : ''}` }) : h('span', { class: 'ko', text: 'Aucun numéro lu : ajustez la zone.' }));
+  } catch (e) { $('#r-test').replaceChildren(h('span', { class: 'ko', text: e.message })); }
+  b.disabled = false;
+});
+
+/* ---------- Lecture du numéro sur une page ---------- */
+/** Pixels « encre » de la zone : rouge vif (scan couleur) ou foncé (scan noir et blanc). */
+function masque(c, z, mode) {
+  const x = Math.round(z.x0 * c.width), y = Math.round(z.y0 * c.height);
+  const w = Math.round((z.x1 - z.x0) * c.width), hh = Math.round((z.y1 - z.y0) * c.height);
+  const d = c.getContext('2d', { willReadFrequently: true }).getImageData(x, y, w, hh).data;
+  const m = new Uint8Array(w * hh); let n = 0;
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const encre = mode === 'rouge' ? (r > 110 && r - g > 40 && r - b > 30) : (0.3 * r + 0.59 * g + 0.11 * b < 120);
+    if (encre) { m[p] = 1; n++; }
+  }
+  return { m, w, h: hh, x, y, n };
+}
+/** Trouve la ligne de texte « FEUILLE N° 123 » et découpe le dernier mot (le numéro). */
+function decouper(M) {
+  const { m, w, h: hh } = M;
+  const lignes = new Array(hh).fill(0);
+  for (let j = 0; j < hh; j++) {
+    let n = 0, run = 0, maxRun = 0;
+    for (let i = 0; i < w; i++) { if (m[j * w + i]) { n++; run++; if (run > maxRun) maxRun = run; } else run = 0; }
+    lignes[j] = maxRun > w * 0.5 ? 0 : n; // un trait de cadre horizontal n'est pas du texte
+  }
+  // bande de lignes contiguës la plus « lourde »
+  const bandes = []; let cur = null;
+  for (let j = 0; j <= hh; j++) {
+    const v = j < hh ? lignes[j] : 0;
+    if (v >= 2) { if (!cur) cur = { a: j, b: j, masse: 0 }; cur.b = j; cur.masse += v; }
+    else if (cur) { bandes.push(cur); cur = null; }
+  }
+  if (!bandes.length) return null;
+  // Parmi les bandes assez lourdes, on garde celle qui ressemble à une ligne de texte (beaucoup de blocs séparés) :
+  // un morceau de l'illustration rouge au-dessus du cadre forme un seul gros bloc.
+  const masseMax = Math.max(...bandes.map(b => b.masse));
+  let best = null;
+  for (const b of bandes) {
+    if (b.masse < masseMax * 0.25 || b.b - b.a + 1 < 8) continue;
+    b.nbBlocs = blocsDeLaLigne(M, b).blocs.length;
+    if (!best || b.nbBlocs > best.nbBlocs || (b.nbBlocs === best.nbBlocs && b.masse > best.masse)) best = b;
+  }
+  if (!best) return null;
+  const hBande = best.b - best.a + 1;
+  if (hBande < 8) return null;
+  const cols = new Array(w).fill(0);
+  for (let i = 0; i < w; i++) { let n = 0; for (let j = best.a; j <= best.b; j++) n += m[j * w + i]; cols[i] = n >= hBande * 0.85 ? 0 : n; } // trait vertical ignoré
+  const blocs = []; let deb = -1, vide = 0;
+  const ecart = Math.max(4, Math.round(hBande * 0.28));
+  for (let i = 0; i <= w; i++) {
+    const v = i < w ? cols[i] : 0;
+    if (v > 0) { if (deb < 0) deb = i; vide = 0; }
+    else if (deb >= 0) { vide++; if (vide >= ecart || i === w) { blocs.push({ a: deb, b: i - vide }); deb = -1; vide = 0; } }
+  }
+  if (!blocs.length) return null;
+  return { bande: best, blocs, ligne: { a: blocs[0].a, b: blocs[blocs.length - 1].b }, mot: blocs[blocs.length - 1] };
+}
+/** Image noir sur blanc d'un morceau de la bande, agrandie pour l'OCR. */
+function imageOcr(M, bande, a, b) {
+  const hBande = bande.b - bande.a + 1, s = Math.max(1, 64 / hBande), marge = Math.round(hBande * 0.5);
+  const w = b - a + 1, c = document.createElement('canvas');
+  c.width = Math.round((w + 2 * marge) * s); c.height = Math.round((hBande + 2 * marge) * s);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = '#000';
+  for (let j = bande.a; j <= bande.b; j++) for (let i = a; i <= b; i++) if (M.m[j * M.w + i]) ctx.fillRect((i - a + marge) * s, (j - bande.a + marge) * s, Math.ceil(s), Math.ceil(s));
+  return c;
+}
+
+/* --- Lecture principale : reconnaissance des chiffres du numéroteur par comparaison à des gabarits ---
+   Les numéros sont frappés par un numéroteur : même police sur toutes les feuilles, chiffres espacés et alignés à droite.
+   Un lecteur de caractères généraliste s'y trompe (il perd souvent les « 1 »). On isole donc chaque chiffre après le « ° »
+   et on le compare aux dix gabarits mesurés sur de vraies feuilles scannées. */
+const GABARITS = {"0":{"g":"001699997200038999999940289987679992499710016995799300003898798200001899898200001899898100001799898100001799798200001799898200001799898200001799898200000799898200000799898200001799799300002898599710015997289986579993059999999950002799998300","r":0.565,"t":1},"1":{"g":"111357888885568999999997899999899996466654899996011001699996000001599997000001599996000001799997000001699997000001699997000001699997000001699997000001699998000001699998000001699998000001699998000001699998000001799998000001799997000001388786","r":0.311,"t":0},"2":{"g":"003799985200049999999820289975689971699710028983899400006994898300005994244000007993000000028982000000169950000000499820000002899500000017996100000079981000000599830000004999400000028996100000179961000000599987766776799999999999688888888898","r":0.561,"t":0},"3":{"g":"689888999995799999999998467777799996000000389972000001799720000016998200000069984000000389983000000489999620000144479971000000028994000000004997000000002998344000001998899200003998899400004996699720027994289986689971048999999830001588975100","r":0.53,"t":0},"4":{"g":"000039920000000179910000000299600000000599300000001798100000004996000000007992000000029970003210059940029960089920029960499600029960799411139961899998999997899999999999566666789996000000039960000000028960000000029960000000029960000000017850","r":0.607,"t":0},"5":{"g":"589888998983799999999994899767777762799300000000799200000000799200000000799300000000799325552000899799999830899998999983899842148995577300004999000000003999000000002999356100001899699500003998599830016996289987689983039999999940001579986200","r":0.532,"t":0},"6":{"g":"014799986200159999999830599986689972899610037984899200015995899100002673999100000010899245663000899899999720999997799961899620038984899300015997899200003998899100002999899200003998799400004997589730038995279986689972048999999840002579875200","r":0.531,"t":1},"7":{"g":"689988888886899999999998999877778999796111116997231000017994000000029971000000049950000000179930000000399810000000699600000001899300000002997100000004995000000028992000000049980000000069950000000299820000000499600000000699400000000587100000","r":0.548,"t":0},"8":{"g":"002899997100158999999840389975689983599610027995799300004997799200003997699400005996599720028994069996699950028999999810169986689960599610028995799300004997899100003998999100002999999300004998699720027996389987789982059999999830001789885100","r":0.521,"t":2},"9":{"g":"001788875100048999999830279987789982699620017994799300004997799200002999899200001999899200001999799400003999499840138999179997789999016999998999000356532999111000001899588400001899599610002999389830014998179997689995037999999950000578986200","r":0.518,"t":1}};
+const GAB_L = 12, GAB_H = 20, GAB_SS = 4, SEUIL_SCORE = 0.60, SEUIL_MARGE = 0.10;
+const GAB = Object.entries(GABARITS).map(([d, t]) => {
+  const v = Float32Array.from(t.g, ch => Number(ch) / 9); let moy = 0; v.forEach(x => { moy += x; }); moy /= v.length;
+  let n2 = 0; for (let i = 0; i < v.length; i++) { v[i] -= moy; n2 += v[i] * v[i]; }
+  return { d, v, norme: Math.sqrt(n2), r: t.r, t: t.t };
+});
+/** Blocs d'encre de la ligne (lettres, « ° », chiffres), séparés par au moins 2 colonnes vides. */
+function blocsDeLaLigne(M, bande) {
+  const { m, w } = M, hB = bande.b - bande.a + 1, out = [];
+  let deb = -1, vide = 0;
+  for (let i = 0; i <= w + 1; i++) {
+    let n = 0; if (i < w) for (let j = bande.a; j <= bande.b; j++) n += m[j * w + i];
+    if (n > 0) { if (deb < 0) deb = i; vide = 0; }
+    else if (deb >= 0 && ++vide >= 2) {
+      const a = deb, b = i - vide; let top = -1, bot = -1, nb = 0;
+      for (let j = bande.a; j <= bande.b; j++) { let l = 0; for (let x = a; x <= b; x++) l += m[j * w + x]; if (l) { if (top < 0) top = j; bot = j; nb += l; } }
+      if (nb >= 6) out.push({ a, b, top, bot, h: bot - top + 1, n: nb });
+      deb = -1; vide = 0;
+    }
+  }
+  return { blocs: out, hB };
+}
+/** Repère les chiffres du numéro dans la ligne « FEUILLE N° 123 ».
+ *  Numéroteur : les chiffres sont nettement plus hauts que les lettres, on prend les blocs hauts en fin de ligne.
+ *  Sinon (numéro imprimé dans la même police que le texte) : les blocs situés après le signe « ° ». */
+function chiffresApresDegre(M, bande) {
+  const { blocs, hB } = blocsDeLaLigne(M, bande);
+  if (blocs.length < 4) return null;
+  const hs = blocs.map(b => b.h).sort((x, y) => x - y), hmed = hs[Math.floor(hs.length / 2)];
+  let i = blocs.length;
+  while (i > 0 && blocs[i - 1].h >= 1.2 * hmed) i--;
+  let digs = blocs.slice(i);
+  if (!digs.length) {
+    let deg = -1;
+    blocs.forEach((b, k) => { if (b.h < 0.6 * hmed && (b.bot - bande.a) < hB * 0.6) deg = k; });
+    if (deg < 0) return null;
+    digs = blocs.slice(deg + 1);
+  }
+  digs = digs.flatMap(b => scinder(M, b));
+  return digs.length >= 1 && digs.length <= 4 ? digs : null;
+}
+/** Deux chiffres qui se touchent forment un bloc trop large : on le coupe à la colonne la moins encrée. */
+function scinder(M, b) {
+  const { m, w } = M, larg = b.b - b.a + 1, pas = 0.57 * b.h, k = Math.round(larg / pas);
+  if (larg <= 0.85 * b.h || k < 2) return [b];
+  const col = i => { let n = 0; for (let j = b.top; j <= b.bot; j++) n += m[j * w + i]; return n; };
+  const coupes = [];
+  for (let q = 1; q < k; q++) {
+    const centre = b.a + larg * q / k, r = Math.max(2, Math.round(pas * 0.25)); let best = -1, min = Infinity;
+    for (let i = Math.round(centre - r); i <= Math.round(centre + r); i++) { const n = col(i); if (n < min) { min = n; best = i; } }
+    coupes.push(best);
+  }
+  const bornes = [b.a - 1, ...coupes, b.b + 1], out = [];
+  for (let q = 0; q + 1 < bornes.length; q++) {
+    let a = bornes[q] + 1, z = bornes[q + 1] - 1;
+    while (a < z && col(a) === 0) a++; while (z > a && col(z) === 0) z--;
+    let top = -1, bot = -1, nb = 0;
+    for (let j = b.top; j <= b.bot; j++) { let l = 0; for (let x = a; x <= z; x++) l += m[j * w + x]; if (l) { if (top < 0) top = j; bot = j; nb += l; } }
+    if (nb >= 6) out.push({ a, b: z, top, bot, h: bot - top + 1, n: nb });
+  }
+  return out;
+}
+/** Nombre de « trous » du chiffre (zones blanches fermées) : 2 pour un 8, 1 pour un 6, un 9 ou un 0, 0 pour un 3 ou un 5. */
+function compterTrous(M, b) {
+  const { m, w } = M, bw = b.b - b.a + 3, bh = b.h + 2, g = new Uint8Array(bw * bh); // 1 = encre, 2 = fond visité
+  for (let y = 0; y < b.h; y++) for (let x = 0; x <= b.b - b.a; x++) g[(y + 1) * bw + x + 1] = m[(b.top + y) * w + b.a + x];
+  const remplir = (dep) => { const pile = [dep]; let aire = 0; g[dep] = 2;
+    while (pile.length) { const q = pile.pop(); aire++; const x = q % bw, y = (q - x) / bw;
+      if (x > 0 && !g[q - 1]) { g[q - 1] = 2; pile.push(q - 1); } if (x < bw - 1 && !g[q + 1]) { g[q + 1] = 2; pile.push(q + 1); }
+      if (y > 0 && !g[q - bw]) { g[q - bw] = 2; pile.push(q - bw); } if (y < bh - 1 && !g[q + bw]) { g[q + bw] = 2; pile.push(q + bw); } }
+    return aire; };
+  remplir(0);
+  let trous = 0; const aireMin = Math.max(3, Math.round(b.h * b.h * 0.004));
+  for (let q = 0; q < g.length; q++) if (!g[q] && remplir(q) >= aireMin) trous++;
+  return trous;
+}
+function reconnaitreChiffre(M, b) {
+  const { m, w } = M, bw = b.b - b.a + 1, bh = b.h, f = new Float32Array(GAB_L * GAB_H);
+  let moy = 0;
+  for (let gy = 0; gy < GAB_H; gy++) for (let gx = 0; gx < GAB_L; gx++) {
+    let t = 0;
+    for (let sy = 0; sy < GAB_SS; sy++) for (let sx = 0; sx < GAB_SS; sx++) {
+      const yy = Math.min(bh - 1, Math.floor((gy + (sy + 0.5) / GAB_SS) * bh / GAB_H)), xx = Math.min(bw - 1, Math.floor((gx + (sx + 0.5) / GAB_SS) * bw / GAB_L));
+      t += m[(b.top + yy) * w + b.a + xx];
+    }
+    const v = t / (GAB_SS * GAB_SS); f[gy * GAB_L + gx] = v; moy += v;
+  }
+  const trous = compterTrous(M, b);
+  if (window.__collecte) window.__collecte.push({ f: Array.from(f), asp: bw / bh, trous });
+  moy /= f.length; let n2 = 0; for (let i = 0; i < f.length; i++) { f[i] -= moy; n2 += f[i] * f[i]; }
+  const norme = Math.sqrt(n2) + 1e-9, asp = bw / bh;
+  const scores = GAB.map(g => { let p = 0; for (let i = 0; i < f.length; i++) p += f[i] * g.v[i]; return { d: g.d, s: p / (norme * g.norme + 1e-9) - 1.5 * Math.abs(Math.log(asp / g.r)) + (g.t == null ? 0 : trous === g.t ? 0.1 : -0.1) }; })
+    .sort((x, y) => y.s - x.s);
+  return { d: scores[0].d, score: scores[0].s, marge: scores[0].s - scores[1].s };
+}
+/** Chiffres rapprochés à espacement régulier : image de secours pour le lecteur de caractères généraliste. */
+function imageRecomposee(M, digs) {
+  const top = Math.min(...digs.map(d => d.top)), bot = Math.max(...digs.map(d => d.bot)), hd = bot - top + 1;
+  const s = Math.max(1, 64 / hd), marge = Math.round(hd * 0.5), esp = Math.max(3, Math.round(hd / 6));
+  const wtot = digs.reduce((t, d) => t + d.b - d.a + 1, 0) + esp * (digs.length - 1);
+  const c = document.createElement('canvas'); c.width = Math.round((wtot + 2 * marge) * s); c.height = Math.round((hd + 2 * marge) * s);
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.fillStyle = '#000';
+  let cx = marge;
+  for (const d of digs) {
+    for (let j = top; j <= bot; j++) for (let i = d.a; i <= d.b; i++) if (M.m[j * M.w + i]) ctx.fillRect((cx + i - d.a) * s, (j - top + marge) * s, Math.ceil(s), Math.ceil(s));
+    cx += d.b - d.a + 1 + esp;
+  }
+  return c;
+}
+async function lireChiffres(canvas, chiffresSeuls) {
+  const w = await moteurOcr();
+  await w.setParameters({ tessedit_char_whitelist: chiffresSeuls ? '0123456789' : '' });
+  const { data } = await w.recognize(canvas);
+  return { texte: (data.text || '').trim(), conf: data.confidence || 0 };
+}
+/** Analyse une orientation : renvoie le numéro lu (ou null) et une vignette couleur de la zone. */
+async function analyserOrientation(c, z) {
+  let M = masque(c, z, 'rouge'), mode = 'rouge';
+  if (M.n < 60) { M = masque(c, z, 'fonce'); mode = 'fonce'; }
+  const d = decouper(M); if (!d) return { num: null, accord: false, n: M.n };
+  // Vignette couleur de la ligne lue (pour la vérification à l'œil)
+  const marge = Math.round((d.bande.b - d.bande.a) * 0.6);
+  const vx = M.x + Math.max(0, d.ligne.a - marge), vy = M.y + Math.max(0, d.bande.a - marge);
+  const vw = Math.min(c.width - vx, d.ligne.b - d.ligne.a + 2 * marge), vh = Math.min(c.height - vy, d.bande.b - d.bande.a + 2 * marge);
+  const v = document.createElement('canvas'); const sv = 52 / vh; v.width = Math.round(vw * sv); v.height = 52;
+  v.getContext('2d').drawImage(c, vx, vy, vw, vh, 0, 0, v.width, v.height);
+  const base = { mode, n: M.n, vignette: v.toDataURL('image/jpeg', 0.8) };
+
+  // 1) Gabarits du numéroteur (scan en couleur) : trois chiffres nets et sans ambiguïté suffisent.
+  const digs = mode === 'rouge' ? chiffresApresDegre(M, d.bande) : null;
+  let nG = '', score = 0, margeG = 0;
+  if (digs) {
+    const g = digs.map(b => reconnaitreChiffre(M, b));
+    nG = g.map(x => x.d).join(''); score = Math.min(...g.map(x => x.score)); margeG = Math.min(...g.map(x => x.marge));
+    if (digs.length === 3 && score >= SEUIL_SCORE && margeG >= SEUIL_MARGE)
+      return { ...base, num: Number(nG) || null, accord: Number(nG) > 0, methode: 'gabarits', score, marge: margeG, texte: nG };
+  }
+  // 2) Secours : lecteur de caractères généraliste. Jusqu'à quatre lectures (gabarits, chiffres rapprochés,
+  //    dernier mot, ligne entière) : deux lectures qui concordent suffisent.
+  const chiffresDe = t => (t.match(/\d+/g) || []).join('');
+  let nR = '', nM = '', nL = '', texte = '';
+  try {
+    if (digs) nR = chiffresDe((await lireChiffres(imageRecomposee(M, digs), true)).texte);
+    nM = chiffresDe((await lireChiffres(imageOcr(M, d.bande, d.mot.a, d.mot.b), true)).texte);
+    const r2 = await lireChiffres(imageOcr(M, d.bande, d.ligne.a, d.ligne.b), false); texte = r2.texte;
+    const apres = r2.texte.replace(/[Oo]/g, '0').replace(/[lI|]/g, '1');
+    const m2 = apres.match(/(\d{1,4})\s*$/) || apres.match(/(\d{1,4})/);
+    nL = m2 ? m2[1] : '';
+  } catch (e) { texte = 'lecteur de secours indisponible'; }
+  const lectures = [nG, nR, nM, nL].map(x => (x && Number(x) > 0 ? Number(x) : null));
+  const commun = lectures.find((x, i) => x != null && lectures.indexOf(x) !== i);
+  const accord = commun != null;
+  const lu = accord ? commun : (digs && digs.length === 3 && score >= 0.5 ? lectures[0] : null) || lectures[2] || lectures[3] || lectures[1] || lectures[0];
+  return { ...base, num: lu || null, accord, methode: 'secours', score, marge: margeG, texte: `${texte} | gabarits ${nG || '-'} | chiffres ${nR || '-'} / ${nM || '-'}` };
+}
+/** Essaie la page à l'endroit puis à l'envers (feuille posée dans l'autre sens dans le chargeur). */
+async function analyser(c) {
+  const z = E.zone;
+  const a = await analyserOrientation(c, z);
+  if (a.num != null && a.accord) return { ...a, retourne: false };
+  const cr = tourner180(c);
+  const b = await analyserOrientation(cr, z);
+  if (b.num != null && (b.accord || a.num == null)) return { ...b, retourne: true };
+  return { ...a, retourne: false };
+}
+
+/* ---------- Lecture de toutes les pages ---------- */
+$('#b-lire').addEventListener('click', async () => {
+  const bLire = $('#b-lire'); bLire.disabled = true;
+  const total = E.sources.reduce((s, x) => s + x.nbPages, 0);
+  const barre = $('#barre'); barre.hidden = false; const i0 = barre.firstElementChild;
+  E.pages = []; let k = 0; const debut = performance.now();
+  try {
+    $('#r-lire').textContent = 'Lecture en cours…';
+    for (const src of E.sources) {
+      for (let i = 0; i < src.nbPages; i++) {
+        let c = await rendre(src, i);
+        const r = await analyser(c);
+        if (r.retourne) c = tourner180(c);
+        const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.85));
+        E.pages.push({ idx: k, source: src.nom, page: i + 1, lu: r.num, accord: r.accord, methode: r.methode, score: r.score, marge: r.marge, texte: r.texte, retourne: r.retourne, vignette: r.vignette, blob, num: r.num, manuel: false, ignorer: null });
+        c.width = c.height = 0;
+        k++;
+        const reste = (performance.now() - debut) / k * (total - k) / 1000;
+        i0.style.width = (k / total * 100) + '%';
+        $('#r-lire').textContent = `Page ${k} sur ${total}${k < total ? ` · environ ${Math.ceil(reste / 60)} min restantes` : ''}`;
+      }
+    }
+    $('#r-lire').replaceChildren(h('span', { class: 'ok', text: `${total} pages lues.` }));
+    classer(); afficher();
+    $('#etape3').hidden = false; $('#etape4').hidden = false;
+    $('#etape3').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    $('#r-lire').replaceChildren(h('span', { class: 'ko', text: 'Erreur : ' + e.message }));
+  } finally { bLire.disabled = false; }
+});
+
+/* ---------- Rapprochement avec la liste des feuilles vendues ---------- */
+const LIBELLES = { ok: 'Reconnue', corrige: 'Corrigée à la main', douteux: 'À vérifier', deduit: 'Numéro déduit des pages voisines', doublon: 'Doublon', hors: 'Pas dans la liste des feuilles vendues', illisible: 'Numéro illisible' };
+function classer() {
+  const A = E.attendusSet, pris = new Map();
+  let precedent = null;
+  for (const p of E.pages) {
+    p.deduit = false;
+    if (!p.manuel) p.num = p.lu;
+    if (p.num == null) { p.statut = 'illisible'; continue; }
+    if (A && !A.has(p.num)) { p.statut = 'hors'; continue; }
+    if (pris.has(p.num)) { p.statut = 'doublon'; continue; }
+    pris.set(p.num, p);
+    if (p.manuel) p.statut = 'corrige';
+    else if (!p.accord || (precedent != null && p.num < precedent)) p.statut = 'douteux'; // les deux lectures diffèrent, ou ordre cassé
+    else p.statut = 'ok';
+    precedent = p.num;
+  }
+  // Pages illisibles ou hors liste : si un seul numéro vendu manque entre les deux voisines reconnues, on le propose.
+  if (A) {
+    const valides = E.pages.filter(p => ['ok', 'corrige', 'douteux'].includes(p.statut));
+    for (const p of E.pages) {
+      if (p.manuel || !['illisible', 'hors'].includes(p.statut)) continue;
+      const av = [...valides].reverse().find(v => v.idx < p.idx), ap = valides.find(v => v.idx > p.idx);
+      const lo = av ? av.num : -Infinity, hi = ap ? ap.num : Infinity;
+      const trous = E.attendus.filter(n => n > lo && n < hi && !pris.has(n));
+      const orphelins = E.pages.filter(q => q.idx > (av ? av.idx : -1) && q.idx < (ap ? ap.idx : Infinity) && ['illisible', 'hors'].includes(q.statut) && !q.manuel);
+      if (trous.length === 1 && orphelins.length === 1 && isFinite(lo) && isFinite(hi)) {
+        p.num = trous[0]; p.statut = 'deduit'; p.deduit = true; pris.set(p.num, p);
+      }
+    }
+  }
+  for (const p of E.pages) if (p.ignorer === null || p.ignorerAuto) { p.ignorer = ['doublon', 'hors', 'illisible'].includes(p.statut); p.ignorerAuto = true; }
+  E.pris = pris;
+}
+const aVerifier = p => !['ok', 'corrige'].includes(p.statut);
+
+function afficher() {
+  const P = E.pages, c = s => P.filter(p => p.statut === s).length;
+  const gardees = P.filter(p => !p.ignorer && p.num != null);
+  const manquants = E.attendus ? E.attendus.filter(n => !gardees.some(p => p.num === n)) : [];
+  const verif = P.filter(aVerifier).length;
+  const cpt = (val, lib, cls) => h('div', { class: 'cpt ' + (cls || '') }, h('b', { class: 'num', text: val }), h('span', { text: lib }));
+  $('#compteurs').replaceChildren(
+    cpt(P.length, 'pages scannées'),
+    cpt(c('ok') + c('corrige'), 'reconnues', 'bon'),
+    cpt(verif, 'à vérifier', verif ? 'alerte' : 'bon'),
+    cpt(gardees.length, 'images à enregistrer'),
+    E.attendus ? cpt(manquants.length, 'feuilles vendues sans scan', manquants.length ? 'alerte' : 'bon') : null);
+  $('#manquants').textContent = manquants.length ? `Sans scan : ${manquants.slice(0, 60).join(', ')}${manquants.length > 60 ? '…' : ''}. Ces feuilles restent en jeu ; si elles gagnent, il faudra chercher la feuille papier.` : '';
+  const liste = E.filtre === 'verifier' ? P.filter(aVerifier) : P;
+  const g = $('#grille');
+  if (!liste.length) { g.replaceChildren(h('p', { class: 'ok', text: E.filtre === 'verifier' ? 'Rien à vérifier : toutes les pages ont été reconnues.' : 'Aucune page.' })); return; }
+  g.replaceChildren(...liste.map(carte));
+}
+function carte(p) {
+  const inp = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': `Numéro de la page ${p.idx + 1}`, value: p.num ?? '' });
+  inp.addEventListener('change', () => {
+    const v = inp.value.trim();
+    if (v === '') { p.manuel = true; p.num = null; }
+    else if (/^\d+$/.test(v)) { p.manuel = true; p.num = Number(v); }
+    else { inp.value = p.num ?? ''; return; }
+    p.ignorer = false; p.ignorerAuto = false;
+    if (p.manuel && p.num == null) { p.ignorer = true; }
+    classer(); afficher();
+  });
+  const sel = h('select', { 'aria-label': 'Action' }, h('option', { value: 'garder', text: 'Garder' }), h('option', { value: 'ignorer', text: 'Ignorer' }));
+  sel.value = p.ignorer ? 'ignorer' : 'garder';
+  sel.addEventListener('change', () => { p.ignorer = sel.value === 'ignorer'; p.ignorerAuto = false; afficher(); });
+  let detail = LIBELLES[p.statut];
+  if (p.statut === 'doublon') detail += ` du n° ${p.num}`;
+  if (p.statut === 'hors' && p.num != null) detail = `N° ${p.num} : pas dans la liste des feuilles vendues`;
+  if (p.statut === 'douteux') detail += p.accord ? ' (ordre inattendu)' : ' (lecture incertaine)';
+  if (p.retourne) detail += ' · page retournée';
+  const vue = h('button', { class: 'vue', type: 'button', 'aria-label': 'Agrandir la page', onclick: () => loupe(p) },
+    p.vignette ? h('img', { src: p.vignette, alt: '' }) : h('span', { class: 'aide', text: 'zone vide' }));
+  return h('div', { class: `pc s-${p.statut}${p.ignorer ? ' ignoree' : ''}` },
+    vue,
+    h('div', { class: 'meta' }, h('span', { text: `${p.source} · p. ${p.page}` }), h('span', { class: 'num', text: `#${p.idx + 1}` })),
+    h('div', { class: 'edit' }, inp, sel),
+    h('div', { class: 'statut', text: detail }));
+}
+function loupe(p) {
+  const url = URL.createObjectURL(p.blob), L = $('#loupe');
+  L.replaceChildren(h('div', { class: 'vz' }, h('img', { src: url, alt: `Page ${p.idx + 1}` })),
+    h('button', { class: 'btn', type: 'button', onclick: () => { L.hidden = true; URL.revokeObjectURL(url); } }, 'Fermer (Échap)'));
+  L.hidden = false;
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#loupe').hidden = true; });
+$('#filtres').addEventListener('click', e => {
+  const b = e.target.closest('button[data-f]'); if (!b) return;
+  E.filtre = b.dataset.f; $('#filtres').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); afficher();
+});
+
+/* ---------- Étape 4 : enregistrement ---------- */
+function aEnregistrer() {
+  const gardees = E.pages.filter(p => !p.ignorer);
+  const sansNum = gardees.filter(p => p.num == null);
+  if (sansNum.length) throw new Error(`${sansNum.length} page(s) gardée(s) sans numéro : saisissez-le ou choisissez « Ignorer ».`);
+  const vus = new Map();
+  for (const p of gardees) { if (vus.has(p.num)) throw new Error(`Le n° ${p.num} est attribué à deux pages (#${vus.get(p.num).idx + 1} et #${p.idx + 1}).`); vus.set(p.num, p); }
+  return gardees;
+}
+function rapport() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const l = [['Page', 'Fichier', 'Page du fichier', 'Numéro lu', 'Numéro retenu', 'Statut', 'Page retournée', 'Enregistrée'].map(q).join(';')];
+  E.pages.forEach(p => l.push([p.idx + 1, p.source, p.page, p.lu ?? '', p.num ?? '', LIBELLES[p.statut], p.retourne ? 'oui' : '', p.ignorer ? 'non' : `${pad4(p.num)}.jpg`].map(q).join(';')));
+  return '﻿' + l.join('\r\n');
+}
+$('#b-dossier').addEventListener('click', async () => {
+  const r = $('#r-export');
+  if (!('showDirectoryPicker' in window)) { r.replaceChildren(h('span', { class: 'ko', text: 'Ce navigateur ne permet pas d\'écrire dans un dossier : utilisez Chrome ou Edge, ou le bouton ZIP.' })); return; }
+  let pages; try { pages = aEnregistrer(); } catch (e) { r.replaceChildren(h('span', { class: 'ko', text: e.message })); return; }
+  try {
+    const dossier = await window.showDirectoryPicker({ mode: 'readwrite', id: 'tombola-tirage' });
+    const feuilles = await dossier.getDirectoryHandle('feuilles', { create: true });
+    let n = 0;
+    for (const p of pages) {
+      const f = await feuilles.getFileHandle(`${pad4(p.num)}.jpg`, { create: true });
+      const w = await f.createWritable(); await w.write(p.blob); await w.close();
+      r.textContent = `Écriture… ${++n} / ${pages.length}`;
+    }
+    const fr = await dossier.getFileHandle('rapport-scans.csv', { create: true });
+    const wr = await fr.createWritable(); await wr.write(rapport()); await wr.close();
+    r.replaceChildren(h('span', { class: 'ok', text: `${pages.length} images enregistrées dans « ${dossier.name}/feuilles », avec rapport-scans.csv.` }));
+  } catch (e) {
+    if (e && e.name === 'AbortError') { r.textContent = ''; return; }
+    r.replaceChildren(h('span', { class: 'ko', text: 'Écriture impossible : ' + (e.message || e) }));
+  }
+});
+$('#b-zip').addEventListener('click', async () => {
+  const r = $('#r-export');
+  let pages; try { pages = aEnregistrer(); } catch (e) { r.replaceChildren(h('span', { class: 'ko', text: e.message })); return; }
+  try {
+    r.textContent = 'Préparation du ZIP…';
+    await chargerScript(LIBS.zip);
+    const zip = new JSZip(), dossier = zip.folder('feuilles');
+    for (const p of pages) dossier.file(`${pad4(p.num)}.jpg`, p.blob);
+    zip.file('rapport-scans.csv', rapport());
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, m => { r.textContent = `Préparation du ZIP… ${Math.round(m.percent)} %`; });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'feuilles-tombola.zip'; document.body.append(a); a.click(); a.remove();
+    r.replaceChildren(h('span', { class: 'ok', text: `ZIP téléchargé (${pages.length} images). Décompressez-le dans le dossier du tirage, à côté de liste.json.` }));
+  } catch (e) { r.replaceChildren(h('span', { class: 'ko', text: 'ZIP impossible : ' + (e.message || e) })); }
+});
+
+window.__scans = { E, classer, analyser, rendre, masque, decouper, blocsDeLaLigne, chiffresApresDegre, reconnaitreChiffre };
+</script>
+</body>
+</html>
