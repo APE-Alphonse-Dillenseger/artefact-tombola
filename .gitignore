@@ -1,0 +1,26 @@
+# ---------------------------------------------------------------
+# AUCUNE DONNÉE DE PARTICIPANT DANS CE DÉPÔT (il est public).
+# Noms, téléphones, scans et résultats restent sur l'ordinateur du bureau.
+# ---------------------------------------------------------------
+liste*.json
+journal*.json
+rapport-scans.csv
+resultats*
+feuilles/
+*.xlsx
+*.xls
+*.csv
+*.zip
+*.jpg
+*.jpeg
+*.png
+*.pdf
+# … sauf les fichiers du dépôt qui ne contiennent aucune donnée personnelle
+!tirage/feuille-vierge.jpg
+!docs/*.pdf
+
+# Fichiers produits
+dist/
+node_modules/
+__pycache__/
+.DS_Store
