@@ -1,0 +1,13 @@
+{
+  "name": "artefact-tombola",
+  "private": true,
+  "description": "Outils du tirage au sort de la tombola de l'APE Alphonse Dillenseger",
+  "type": "module",
+  "scripts": {
+    "build": "python3 outils/construire.py",
+    "test": "python3 outils/construire.py && node --test \"tests/*.test.js\""
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
