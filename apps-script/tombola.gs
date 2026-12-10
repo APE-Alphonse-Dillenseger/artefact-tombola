@@ -23,7 +23,7 @@ const CONFIG = {
   ONGLET_JOURNAL: 'Journal',
   MOTIF_NUMERO: /^Num[ée]ro de feuille$/i,
   MOTIF_CASE: /^Case\s*(\d+)$/i,
-  NUMERO_MAX: 999,                   // les feuilles sont numérotées sur 3 chiffres
+  NUMERO_MAX: 9999,                  // 3 chiffres imprimés ; 1001, 1002… pour les feuilles reconstituées
   PRIX_CASE: 100,                    // XPF
   CASES_OFFERTES: [11, 12],          // jouées uniquement (et obligatoirement) sur une feuille complète
   BILLETS_PAR_DEFAUT: 5,             // si le nom de l'article HelloAsso ne précise pas « Lot de N tickets »
